@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use api::{config::Config, constants::defaults, router, state::AppState};
+use cache::Cache;
 use catalog::{ImportJobService, ProductCatalog, SystemClock, UuidV7Generator};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -35,11 +36,16 @@ async fn main() {
         "PostgreSQL connection pool ready"
     );
 
+    let cache = Cache::connect_or_unavailable(&config.redis_url).await;
+    if cache.is_available() {
+        tracing::info!("Redis cache ready");
+    }
+
     let ids = Arc::new(UuidV7Generator);
     let clock = Arc::new(SystemClock);
     let catalog = ProductCatalog::new(ids.clone(), clock.clone());
     let import_jobs = ImportJobService::new(ids, clock);
-    let state = AppState::new(config, pool, catalog, import_jobs);
+    let state = AppState::new(config, pool, cache, catalog, import_jobs);
 
     let listener = TcpListener::bind(addr)
         .await

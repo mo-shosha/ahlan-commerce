@@ -26,3 +26,18 @@ What changed in my mental model:
 - Retries are explicit state: `failed -> queued` keeps `attempts`. After 3 attempts the worker
   stops claiming the job even if someone requeues it.
 - Logs need `job_id` + `attempt` + `status` (and a safe reason on failure), not the whole file.
+
+## Chapter 12 notes (Redis cache)
+
+What changed in my mental model:
+
+- Redis is shared across API and worker processes. A local `HashMap` would hide that boundary.
+- Redis is not the source of truth. PostgreSQL and domain rules stay authoritative when the
+  cache is empty, stale, or down.
+- Cache-aside means: try shared cache first, fall back to DB/render, then try to fill the cache.
+  SET/DEL failures must not fail the user-facing write or read.
+- Key format is intentional: `storefront:product-page:{handle}` names surface, artifact, and
+  route param. Constants live in `cache::keys`; handlers must not inline the string.
+- Required logs are `cache hit`, `cache miss`, `cache set failure`, `cache delete failure`,
+  and `Redis unavailable fallback`, always with `cache_key` and never with secrets.
+- Chapter 12 only adds runtime + primitives. Storefront HTML cache-aside lands in Chapter 13.

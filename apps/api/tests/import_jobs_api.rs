@@ -6,6 +6,7 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode, header},
 };
+use cache::Cache;
 use catalog::{
     ImportJobService, ProductCatalog, STATUS_QUEUED,
     testing::{FixedClock, FixedIds},
@@ -28,7 +29,13 @@ async fn test_app() -> (Router, TestDb) {
     let clock = Arc::new(FixedClock::from_rfc3339(NOW));
     let catalog = ProductCatalog::new(ids.clone(), clock.clone());
     let import_jobs = ImportJobService::new(ids, clock);
-    let app = router(AppState::new(config, test_db.pool().await, catalog, import_jobs));
+    let app = router(AppState::new(
+        config,
+        test_db.pool().await,
+        Cache::unavailable(),
+        catalog,
+        import_jobs,
+    ));
     (app, test_db)
 }
 

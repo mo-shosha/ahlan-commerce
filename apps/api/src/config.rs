@@ -8,6 +8,7 @@ use crate::constants::{defaults, env_keys};
 pub struct Config {
     pub api_addr: SocketAddr,
     pub database_url: String,
+    pub redis_url: String,
 }
 
 
@@ -16,6 +17,7 @@ impl fmt::Debug for Config {
         f.debug_struct("Config")
             .field("api_addr", &self.api_addr)
             .field("database_url", &"<redacted>")
+            .field("redis_url", &"<redacted>")
             .finish()
     }
 }
@@ -59,7 +61,11 @@ impl Config {
                 example: defaults::DATABASE_URL_EXAMPLE,
             })?;
 
-        Ok(Self { api_addr, database_url })
+        let redis_url = lookup(env_keys::REDIS_URL)
+            .filter(|url| !url.trim().is_empty())
+            .unwrap_or_else(|| defaults::REDIS_URL.to_string());
+
+        Ok(Self {api_addr,database_url,redis_url,})
     }
 }
 
@@ -130,5 +136,36 @@ mod tests {
         let config = Config::from_lookup(only_database_url).unwrap();
 
         assert!(!format!("{config:?}").contains("secret"));
+    }
+
+    #[test]
+    fn uses_default_redis_url_when_unset() {
+        let config = Config::from_lookup(only_database_url).unwrap();
+
+        assert_eq!(config.redis_url, defaults::REDIS_URL);
+    }
+
+    #[test]
+    fn reads_redis_url_from_its_env_key() {
+        let config = Config::from_lookup(|key| match key {
+            env_keys::REDIS_URL => Some("redis://cache:6379".to_string()),
+            _ => only_database_url(key),
+        })
+        .unwrap();
+
+        assert_eq!(config.redis_url, "redis://cache:6379");
+    }
+
+    #[test]
+    fn debug_output_hides_redis_url() {
+        let config = Config::from_lookup(|key| match key {
+            env_keys::REDIS_URL => Some("redis://:super-secret@cache:6379".to_string()),
+            _ => only_database_url(key),
+        })
+        .unwrap();
+
+        let debug = format!("{config:?}");
+        assert!(!debug.contains("super-secret"));
+        assert!(debug.contains("<redacted>"));
     }
 }

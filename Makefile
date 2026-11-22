@@ -1,14 +1,18 @@
 
-.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate cornucopia-generate health test-admin-e2e
+.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e
 
 COMPOSE := docker compose
 DB_SERVICE := db
+REDIS_SERVICE := redis
 DB_USER := postgres
 DB_NAME := ahlan_commerce
 
 AHLAN_DB_PORT ?= 5433
+AHLAN_REDIS_PORT ?= 6379
 DATABASE_URL ?= postgres://postgres:postgres@localhost:$(AHLAN_DB_PORT)/$(DB_NAME)
+REDIS_URL ?= redis://127.0.0.1:$(AHLAN_REDIS_PORT)
 export DATABASE_URL
+export REDIS_URL
 
 CORNUCOPIA_SERVER_URL ?= postgres://postgres:postgres@localhost:$(AHLAN_DB_PORT)
 CORNUCOPIA_QUERIES := db/queries
@@ -32,6 +36,10 @@ help:
 	@echo "  make db-stop"
 	@echo "  make db-migrate"
 	@echo "  make cornucopia-generate"
+	@echo "  make redis-start"
+	@echo "  make redis-run"
+	@echo "  make redis-health"
+	@echo "  make redis-stop"
 	@echo "  make health"
 
 start:
@@ -80,6 +88,19 @@ cornucopia-generate: export TEMP := $(CORNUCOPIA_TMP)
 cornucopia-generate: export TMPDIR := $(CORNUCOPIA_TMP)
 cornucopia-generate:
 	cornucopia fresh --url $(CORNUCOPIA_SERVER_URL) --queries-path $(CORNUCOPIA_QUERIES) --destination $(CORNUCOPIA_DESTINATION) --sync false --async true $(MIGRATION_FILES)
+
+redis-start:
+	$(COMPOSE) up -d --wait $(REDIS_SERVICE)
+
+redis-run:
+	$(COMPOSE) up --detach $(REDIS_SERVICE)
+	$(COMPOSE) logs --follow $(REDIS_SERVICE)
+
+redis-health:
+	$(COMPOSE) exec -T $(REDIS_SERVICE) redis-cli ping
+
+redis-stop:
+	$(COMPOSE) stop $(REDIS_SERVICE)
 
 health:
 	curl --fail http://localhost:3000/health
