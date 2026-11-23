@@ -6,12 +6,14 @@ use async_graphql::{
 use async_graphql_axum::{GraphQLRequest, GraphQLResponse};
 use axum::extract::State;
 use axum::Extension;
+use cache::Cache;
 use catalog::{NewProduct, ProductCatalog};
 use db::Pool;
 
 use crate::graphql::datetime::DateTime;
 use crate::graphql::error;
 use crate::state::AppState;
+use crate::storefront::invalidate_product_page;
 
 pub type AppSchema = Schema<QueryRoot, MutationRoot, EmptySubscription>;
 
@@ -19,6 +21,7 @@ pub type AppSchema = Schema<QueryRoot, MutationRoot, EmptySubscription>;
 #[derive(Clone)]
 pub struct GraphqlContext {
     pub db: Pool,
+    pub cache: Cache,
     pub catalog: Arc<ProductCatalog>,
 }
 
@@ -133,6 +136,8 @@ impl MutationRoot {
                 );
                 gql_error
             })?;
+
+        invalidate_product_page(&gql.cache, &product.handle).await;
 
         tracing::info!(
             operation = "product_create",

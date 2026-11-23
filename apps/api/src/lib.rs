@@ -4,6 +4,7 @@ pub mod dto;
 pub mod graphql;
 pub mod handlers;
 pub mod state;
+pub mod storefront;
 pub mod app_error;
 pub mod middleware;
 use axum::{Router, http::Request,http::Response, middleware::from_fn, routing::{get, post},extract::MatchedPath,body::Body,
@@ -78,6 +79,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             routes::PRODUCT_PUBLICATION,
             axum::routing::patch(handlers::set_product_publication),
+        )
+        .route(
+            routes::STOREFRONT_PRODUCT,
+            get(handlers::storefront_product_page),
         )
         .route(routes::IMPORT_JOBS, post(handlers::create_import_job))
         .route(

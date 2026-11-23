@@ -19,6 +19,7 @@ Every query that returns a product row returns these fields:
 | `db/queries/products/create_product.sql` | `create_product` | `id`, `title`, `handle`, `description`, `price_cents`, `inventory_quantity`, `published`, `published_at`, `created_at`, `updated_at` | product row | - |
 | `db/queries/products/list_products.sql` | `list_products` | none | product rows | `created_at asc, id asc` |
 | `db/queries/products/list_published_products.sql` | `list_published_products` | none | product rows where `published = true` | `published_at desc nulls last, created_at asc, id asc` |
+| `db/queries/products/get_published_product_by_handle.sql` | `get_published_product_by_handle` | `handle` | one published product row, or none | - |
 | `db/queries/products/update_product_publication.sql` | `update_product_publication` | `id`, `published`, `published_at`, `updated_at` | product row | - |
 
 ## Rules

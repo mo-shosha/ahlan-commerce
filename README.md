@@ -24,6 +24,8 @@ Request flow:
 route constant -> handler -> catalog domain function -> db (DAL) -> generated query -> PostgreSQL
                                                      -> response DTO
 
+GET /products/{handle} -> cache GET -> (miss) context + HTML render -> cache SET -> HTML
+
 POST /api/import-jobs -> enqueue queued job row -> worker claims later -> create products
 
 POST /graphql  -> GraphQL schema -> resolver -> catalog domain -> db (DAL)
@@ -31,8 +33,9 @@ POST /graphql  -> GraphQL schema -> resolver -> catalog domain -> db (DAL)
 
 See `docs/dal.md` for how Atlas, Cornucopia, and the DAL fit together,
 `docs/query-contract.md` for the query files, `docs/graphql.md` for the
-GraphQL slice, and `docs/client-choice.md` for why the admin UI uses a thin
-GraphQL wrapper with TanStack Query instead of Apollo Client by default.
+GraphQL slice, `docs/client-choice.md` for the admin UI client choice,
+`docs/storefront-contract.md` for the HTML storefront route, and
+`docs/cache-contract.md` for Redis cache-aside behavior.
 
 ## Database
 

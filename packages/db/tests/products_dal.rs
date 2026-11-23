@@ -80,6 +80,31 @@ async fn list_orders_by_created_at_then_id() {
 }
 
 #[tokio::test]
+async fn get_published_by_handle_returns_published_only() {
+    let test_db = TestDb::create().await;
+    let db = test_db.pool().await;
+    let published = record(FIRST_ID, "mug", "2026-01-01T00:00:00Z", Some("2026-01-01T00:00:00Z"));
+    let draft = record(SECOND_ID, "draft-mug", "2026-01-02T00:00:00Z", None);
+    products::create_product(&db, &published).await.expect("create published");
+    products::create_product(&db, &draft).await.expect("create draft");
+
+    let found = products::get_published_product_by_handle(&db, "mug")
+        .await
+        .expect("query published by handle");
+    let missing_draft = products::get_published_product_by_handle(&db, "draft-mug")
+        .await
+        .expect("query draft by handle");
+    let missing = products::get_published_product_by_handle(&db, "nope")
+        .await
+        .expect("query missing handle");
+
+    assert_eq!(found, Some(published));
+    assert_eq!(missing_draft, None);
+    assert_eq!(missing, None);
+    test_db.drop().await;
+}
+
+#[tokio::test]
 async fn published_list_skips_drafts_and_puts_newest_publication_first() {
     let test_db = TestDb::create().await;
     let db = test_db.pool().await;

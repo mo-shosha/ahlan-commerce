@@ -41,3 +41,14 @@ What changed in my mental model:
 - Required logs are `cache hit`, `cache miss`, `cache set failure`, `cache delete failure`,
   and `Redis unavailable fallback`, always with `cache_key` and never with secrets.
 - Chapter 12 only adds runtime + primitives. Storefront HTML cache-aside lands in Chapter 13.
+
+## Chapter 13 notes (storefront rendering)
+
+What changed in my mental model:
+
+- Storefront is a read path with user-visible correctness, not just string building.
+- Three boundaries stay separate: context (what data), renderer (HTML), cache (freshness).
+- Cache-aside: GET Redis → miss/error → PostgreSQL + render → SET with TTL (ignore SET fail).
+- Create and publication update must `DEL storefront:product-page:{handle}` so stale HTML
+  is never served after a write; TTL is only a safety net.
+- Redis down still returns correct HTML from PostgreSQL; unpublished/missing stays 404.

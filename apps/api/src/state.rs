@@ -28,6 +28,7 @@ impl AppState {
         let catalog = Arc::new(catalog);
         let schema = build_schema(GraphqlContext {
             db: db.clone(),
+            cache: cache.clone(),
             catalog: catalog.clone(),
         });
 

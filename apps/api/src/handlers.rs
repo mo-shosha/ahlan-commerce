@@ -1,4 +1,10 @@
-use axum::{Json, extract::{Path, State, rejection::JsonRejection}, http::StatusCode,Extension};
+use axum::{
+    Json,
+    extract::{Path, State, rejection::JsonRejection},
+    http::StatusCode,
+    response::Html,
+    Extension,
+};
 use rootcause::{Report, prelude::ResultExt};
 
 use crate::dto::{
@@ -7,6 +13,7 @@ use crate::dto::{
     ProductResponse,
 };
 use crate::state::AppState;
+use crate::storefront::{get_cached_product_page_html, invalidate_product_page};
 use crate::app_error::{AppError, AppErrorKind};
 
 pub async fn root() -> &'static str {
@@ -71,6 +78,8 @@ pub async fn set_product_publication(
             app_error
         })?;
 
+    invalidate_product_page(&state.cache, &product.handle).await;
+
     tracing::info!(
         operation = "set_product_publication",
         product_id = %product.id,
@@ -80,6 +89,24 @@ pub async fn set_product_publication(
     );
 
     Ok(Json(ProductResponse::from(product)))
+}
+
+pub async fn storefront_product_page(
+    State(state): State<AppState>,
+    Extension(request_id): Extension<String>,
+    Path(handle): Path<String>,
+) -> Result<Html<String>, AppError> {
+    let html = get_cached_product_page_html(
+        &state.cache,
+        &state.catalog,
+        &state.db,
+        &handle,
+        &request_id,
+    )
+    .await?
+    .ok_or_else(|| AppError::new(AppErrorKind::NotFound, request_id))?;
+
+    Ok(Html(html))
 }
 
 pub async fn create_product(
@@ -105,6 +132,8 @@ pub async fn create_product(
             );
             app_error
         })?;
+
+    invalidate_product_page(&state.cache, &product.handle).await;
 
     tracing::info!(
         operation = "create_product",

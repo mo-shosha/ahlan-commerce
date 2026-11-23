@@ -3,7 +3,8 @@
 use chrono::{DateTime, Utc};
 use db_generated::client::Params;
 use db_generated::queries::products::{
-    create_product, list_products, list_published_products, update_product_publication,
+    create_product, get_published_product_by_handle, list_products, list_published_products,
+    update_product_publication,
 };
 use db_generated::tokio_postgres;
 use uuid::Uuid;
@@ -79,6 +80,20 @@ pub async fn list_published_products(db: &Pool) -> Result<Vec<ProductRecord>, Db
     Ok(rows.into_iter().map(ProductRecord::from).collect())
 }
 
+pub async fn get_published_product_by_handle(
+    db: &Pool,
+    handle: &str,
+) -> Result<Option<ProductRecord>, DbError> {
+    let client = db.get().await?;
+
+    let row = get_published_product_by_handle::get_published_product_by_handle()
+        .bind(&client, &handle)
+        .opt()
+        .await?;
+
+    Ok(row.map(ProductRecord::from))
+}
+
 pub async fn update_product_publication(
     db: &Pool,
     change: &ProductPublication,
@@ -136,6 +151,7 @@ macro_rules! product_record_from_rows {
 
 product_record_from_rows!(
     create_product::CreateProduct,
+    get_published_product_by_handle::GetPublishedProductByHandle,
     list_products::ListProducts,
     list_published_products::ListPublishedProducts,
     update_product_publication::UpdateProductPublication,

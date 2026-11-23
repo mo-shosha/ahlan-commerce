@@ -36,6 +36,17 @@ impl ProductCatalog {
         from_records(products::list_published_products(db).await?)
     }
 
+    pub async fn get_published_product_by_handle(
+        &self,
+        db: &Pool,
+        handle: &str,
+    ) -> Result<Option<Product>, CatalogError> {
+        match products::get_published_product_by_handle(db, handle).await? {
+            Some(record) => Ok(Some(from_record(record)?)),
+            None => Ok(None),
+        }
+    }
+
     pub async fn set_product_publication(
         &self,
         db: &Pool,
