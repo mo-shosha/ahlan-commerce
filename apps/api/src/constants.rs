@@ -8,6 +8,7 @@ pub mod routes {
     pub const STOREFRONT_PRODUCT: &str = "/products/{handle}";
     pub const IMPORT_JOBS: &str = "/api/import-jobs";
     pub const SIMULATED_INTERNAL_FAILURE: &str = "/api/debug/internal-failure";
+    pub const DOCS_SCALAR: &str = "/docs/scalar";
 }
 
 pub mod env_keys {

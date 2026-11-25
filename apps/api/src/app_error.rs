@@ -1,8 +1,10 @@
 
-use axum::{ extract::rejection::JsonRejection, http::StatusCode,response::IntoResponse,Json};
-use rootcause::Report;
-use serde::Serialize;
+use axum::{extract::rejection::JsonRejection, http::StatusCode, response::IntoResponse, Json};
 use catalog::CatalogError;
+use rootcause::Report;
+
+use crate::dto::{ErrorDetails, ErrorResponse};
+
 #[derive(Debug)]
 pub enum AppErrorKind {
     ValidationFailed(String),
@@ -18,18 +20,6 @@ pub struct AppError {
     pub request_id: String,
     // Server-side only. Never copied into the HTTP response.
     pub cause: Option<Report>,
-}
-
-#[derive(Debug, Serialize)]
-struct ErrorResponse {
-    error: ErrorDetails,
-}
-
-#[derive(Debug, Serialize)]
-struct ErrorDetails {
-    code: &'static str,
-    message: String,
-    request_id: String,
 }
 
 impl AppError {

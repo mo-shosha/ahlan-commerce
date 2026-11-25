@@ -1,5 +1,5 @@
 
-.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e
+.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e docs-api docs-api-check
 
 COMPOSE := docker compose
 DB_SERVICE := db
@@ -41,6 +41,8 @@ help:
 	@echo "  make redis-health"
 	@echo "  make redis-stop"
 	@echo "  make health"
+	@echo "  make docs-api"
+	@echo "  make docs-api-check"
 
 start:
 	dekit up
@@ -50,7 +52,7 @@ stop:
 	dekit down
 
 run-api:
-	cargo run -p api
+	cargo run -p api --bin api
 
 run-worker:
 	cargo run -p worker
@@ -104,3 +106,9 @@ redis-stop:
 
 health:
 	curl --fail http://localhost:3000/health
+
+docs-api:
+	cargo run -p api --bin export_docs
+
+docs-api-check:
+	cargo run -p api --bin export_docs -- --check

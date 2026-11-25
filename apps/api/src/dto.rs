@@ -1,13 +1,15 @@
-use catalog::{ImportJob, NewProduct, Product, Timestamp};
+use catalog::{ImportJob, NewProduct, Product};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct HealthResponse {
     pub status: &'static str,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateProductRequest {
     pub title: String,
     pub handle: String,
@@ -30,22 +32,22 @@ impl From<CreateProductRequest> for NewProduct {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct ProductPublicationRequest {
     pub published: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CreateProductResponse {
     pub product: ProductResponse,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ProductListResponse {
     pub products: Vec<ProductResponse>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ProductResponse {
     pub id: Uuid,
     pub title: String,
@@ -54,9 +56,9 @@ pub struct ProductResponse {
     pub price_cents: u32,
     pub inventory_quantity: u32,
     pub published: bool,
-    pub published_at: Option<Timestamp>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub published_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 impl From<Product> for ProductResponse {
@@ -76,17 +78,17 @@ impl From<Product> for ProductResponse {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateImportJobRequest {
     pub input_path: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CreateImportJobResponse {
     pub job: ImportJobResponse,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ImportJobResponse {
     pub id: Uuid,
     pub status: String,
@@ -99,4 +101,16 @@ impl From<ImportJob> for ImportJobResponse {
             status: job.status,
         }
     }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorResponse {
+    pub error: ErrorDetails,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorDetails {
+    pub code: &'static str,
+    pub message: String,
+    pub request_id: String,
 }

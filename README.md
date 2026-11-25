@@ -31,11 +31,12 @@ POST /api/import-jobs -> enqueue queued job row -> worker claims later -> create
 POST /graphql  -> GraphQL schema -> resolver -> catalog domain -> db (DAL)
 ```
 
-See `docs/dal.md` for how Atlas, Cornucopia, and the DAL fit together,
-`docs/query-contract.md` for the query files, `docs/graphql.md` for the
-GraphQL slice, `docs/client-choice.md` for the admin UI client choice,
-`docs/storefront-contract.md` for the HTML storefront route, and
-`docs/cache-contract.md` for Redis cache-aside behavior.
+See `docs/setup.md` to run the project, `docs/architecture.md` for why it is
+shaped this way, `docs/commands.md` / `docs/operations.md` for day-to-day
+commands, and `docs/api.md` for generated OpenAPI + GraphQL docs (`make docs-api`,
+UI at `/docs/scalar`). Deeper notes: `docs/dal.md`, `docs/query-contract.md`,
+`docs/graphql.md`, `docs/client-choice.md`, `docs/storefront-contract.md`,
+`docs/cache-contract.md`.
 
 ## Database
 
@@ -57,8 +58,8 @@ Open a `psql` shell inside the container with `docker compose exec db psql -U po
 Run `docker compose down` to stop the container and keep its data. Run `docker compose down -v`
 to delete the data too; the next `up` starts with empty databases again.
 
-See `docs/manual-schema-change.md` for how schema changes flow through Atlas. The API
-contract is in `docs/product-api-contract.md`.
+See `docs/manual-schema-change.md` for how schema changes flow through Atlas.
+REST OpenAPI lives in `docs/generated/openapi.json` (regenerate with `make docs-api`).
 
 ## Run
 

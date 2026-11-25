@@ -52,3 +52,13 @@ What changed in my mental model:
 - Create and publication update must `DEL storefront:product-page:{handle}` so stale HTML
   is never served after a write; TTL is only a safety net.
 - Redis down still returns correct HTML from PostgreSQL; unpublished/missing stays 404.
+
+## Chapter 14 notes (generated + written docs)
+
+What changed in my mental model:
+
+- Generated docs answer “what does the API expose now?” Written docs answer “why is it
+  shaped this way, and how do I run it?”
+- utoipa annotations + `export_docs` make OpenAPI reproducible; GraphQL SDL is a separate
+  artifact from the same binary.
+- `make docs-api-check` in CI is what keeps generated files honest — without it, docs drift.

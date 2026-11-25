@@ -1,29 +1,54 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, State, rejection::JsonRejection},
     http::StatusCode,
     response::Html,
-    Extension,
 };
 use rootcause::{Report, prelude::ResultExt};
 
+use crate::app_error::{AppError, AppErrorKind};
 use crate::dto::{
     CreateImportJobRequest, CreateImportJobResponse, CreateProductRequest, CreateProductResponse,
-    HealthResponse, ImportJobResponse, ProductListResponse, ProductPublicationRequest,
-    ProductResponse,
+    ErrorResponse, HealthResponse, ImportJobResponse, ProductListResponse,
+    ProductPublicationRequest, ProductResponse,
 };
 use crate::state::AppState;
 use crate::storefront::{get_cached_product_page_html, invalidate_product_page};
-use crate::app_error::{AppError, AppErrorKind};
 
+#[utoipa::path(
+    get,
+    path = "/",
+    tag = "meta",
+    responses(
+        (status = 200, description = "Welcome message", body = String)
+    )
+)]
 pub async fn root() -> &'static str {
     "Welcome to Ahlan Commerce by Shosha"
 }
 
+#[utoipa::path(
+    get,
+    path = "/health",
+    tag = "meta",
+    responses(
+        (status = 200, description = "API process is up", body = HealthResponse)
+    )
+)]
 pub async fn health() -> Json<HealthResponse> {
     Json(HealthResponse { status: "ok" })
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/products",
+    tag = "products",
+    responses(
+        (status = 200, description = "All products", body = ProductListResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn list_products(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -39,6 +64,16 @@ pub async fn list_products(
     }))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/products/published",
+    tag = "products",
+    responses(
+        (status = 200, description = "Published products only", body = ProductListResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn list_published_products(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -54,6 +89,22 @@ pub async fn list_published_products(
     }))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/api/products/{id}/publication",
+    tag = "products",
+    params(
+        ("id" = String, Path, description = "Product id (UUIDv7)")
+    ),
+    request_body = ProductPublicationRequest,
+    responses(
+        (status = 200, description = "Updated product", body = ProductResponse),
+        (status = 400, description = "Invalid id or body", body = ErrorResponse),
+        (status = 404, description = "Product not found", body = ErrorResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn set_product_publication(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -91,6 +142,20 @@ pub async fn set_product_publication(
     Ok(Json(ProductResponse::from(product)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/products/{handle}",
+    tag = "storefront",
+    params(
+        ("handle" = String, Path, description = "Product handle")
+    ),
+    responses(
+        (status = 200, description = "HTML for a published product", body = String, content_type = "text/html"),
+        (status = 404, description = "Missing or unpublished product", body = ErrorResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn storefront_product_page(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -109,6 +174,19 @@ pub async fn storefront_product_page(
     Ok(Html(html))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/products",
+    tag = "products",
+    request_body = CreateProductRequest,
+    responses(
+        (status = 201, description = "Product created", body = CreateProductResponse),
+        (status = 400, description = "Validation failed", body = ErrorResponse),
+        (status = 409, description = "Handle already exists", body = ErrorResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn create_product(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -142,9 +220,26 @@ pub async fn create_product(
         "Product created"
     );
 
-    Ok((StatusCode::CREATED, Json(CreateProductResponse { product: product.into() })))
+    Ok((
+        StatusCode::CREATED,
+        Json(CreateProductResponse {
+            product: product.into(),
+        }),
+    ))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/import-jobs",
+    tag = "import",
+    request_body = CreateImportJobRequest,
+    responses(
+        (status = 202, description = "Import job queued", body = CreateImportJobResponse),
+        (status = 400, description = "input_path missing or empty", body = ErrorResponse),
+        (status = 503, description = "Database unavailable", body = ErrorResponse),
+        (status = 500, description = "Unexpected failure", body = ErrorResponse)
+    )
+)]
 pub async fn create_import_job(
     State(state): State<AppState>,
     Extension(request_id): Extension<String>,
@@ -186,8 +281,6 @@ pub async fn not_found(Extension(request_id): Extension<String>) -> AppError {
     AppError::new(AppErrorKind::NotFound, request_id)
 }
 
-
-
 pub fn simulate_inventory_sync() -> Result<u32, Report> {
     let stored_quantity = "ten";
 
@@ -198,11 +291,18 @@ pub fn simulate_inventory_sync() -> Result<u32, Report> {
     Ok(quantity)
 }
 
-pub async fn simulated_internal_failure(Extension(request_id): Extension<String>,) -> Result<StatusCode, AppError> {
-    simulate_inventory_sync()
-        .map_err(|cause| AppError::internal(cause, request_id))?;
+#[utoipa::path(
+    get,
+    path = "/api/debug/internal-failure",
+    tag = "debug",
+    responses(
+        (status = 500, description = "Always fails with internal_error", body = ErrorResponse)
+    )
+)]
+pub async fn simulated_internal_failure(
+    Extension(request_id): Extension<String>,
+) -> Result<StatusCode, AppError> {
+    simulate_inventory_sync().map_err(|cause| AppError::internal(cause, request_id))?;
 
     Ok(StatusCode::NO_CONTENT)
 }
-
-

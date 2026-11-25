@@ -1,25 +1,34 @@
+pub mod app_error;
 pub mod config;
 pub mod constants;
 pub mod dto;
 pub mod graphql;
 pub mod handlers;
+pub mod middleware;
+pub mod openapi;
 pub mod state;
 pub mod storefront;
-pub mod app_error;
-pub mod middleware;
-use axum::{Router, http::Request,http::Response, middleware::from_fn, routing::{get, post},extract::MatchedPath,body::Body,
+
+use axum::{
+    Router, body::Body,
+    extract::MatchedPath,
+    http::{Request, Response},
+    middleware::from_fn,
+    routing::post,
 };
+use tower_http::trace::TraceLayer;
+use tracing::{Span, field, info_span};
+use utoipa_scalar::{Scalar, Servable};
+
 use crate::constants::routes;
 use crate::graphql::graphql_handler;
-use crate::state::AppState;
 use crate::middleware::request_id_middleware;
+use crate::openapi::documented_router;
+use crate::state::AppState;
 
-use tower_http::trace::{TraceLayer};
-use tracing::{field, info_span, Span};
-
+pub use openapi::openapi_spec;
 
 pub fn router(state: AppState) -> Router {
-
     let trace_layer = TraceLayer::new_for_http()
         .make_span_with(|request: &Request<Body>| {
             let request_id = request
@@ -63,37 +72,14 @@ pub fn router(state: AppState) -> Router {
             },
         );
 
-
-    Router::new()
-        .route(routes::ROOT, get(handlers::root))
-        .route(routes::HEALTH, get(handlers::health))
+    let (router, api) = documented_router()
         .route(routes::GRAPHQL, post(graphql_handler))
-        .route(
-            routes::PRODUCTS,
-            get(handlers::list_products).post(handlers::create_product),
-        )
-        .route(
-            routes::PUBLISHED_PRODUCTS,
-            get(handlers::list_published_products),
-        )
-        .route(
-            routes::PRODUCT_PUBLICATION,
-            axum::routing::patch(handlers::set_product_publication),
-        )
-        .route(
-            routes::STOREFRONT_PRODUCT,
-            get(handlers::storefront_product_page),
-        )
-        .route(routes::IMPORT_JOBS, post(handlers::create_import_job))
-        .route(
-            routes::SIMULATED_INTERNAL_FAILURE,
-            get(handlers::simulated_internal_failure),
-        )
         .fallback(handlers::not_found)
+        .split_for_parts();
+
+    router
+        .merge(Scalar::with_url(routes::DOCS_SCALAR, api))
         .layer(trace_layer)
         .layer(from_fn(request_id_middleware))
         .with_state(state)
 }
-
-
-

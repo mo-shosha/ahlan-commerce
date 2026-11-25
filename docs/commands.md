@@ -24,8 +24,12 @@ This document describes the common development commands available in the project
 | `make redis-health` | Exits with 0 only when Redis answers `PING` successfully (`PONG`). | `docker compose exec -T redis redis-cli ping` |
 | `make redis-stop` | Stops the Redis container. The container and the `redis-data` volume are kept. | `docker compose stop redis` |
 | `make health` | Checks whether the API health endpoint responds successfully. | `curl --fail http://localhost:3000/health` |
+| `make docs-api` | Regenerates `docs/generated/openapi.json`, `docs/generated/schema.graphql`, and `apps/api/schema.graphql` from the current Rust API. | `cargo run -p api --bin export_docs` |
+| `make docs-api-check` | Fails if those generated artifacts are stale (used in CI). | `cargo run -p api --bin export_docs -- --check` |
 
 GraphQL examples (query and create mutation) are in `docs/graphql.md`.
+API doc index (Scalar UI, generated paths): `docs/api.md`.
+Setup / architecture / operations: `docs/setup.md`, `docs/architecture.md`, `docs/operations.md`.
 
 ## Notes
 
@@ -44,6 +48,9 @@ GraphQL examples (query and create mutation) are in `docs/graphql.md`.
 - The API must be running before executing the health check.
 - The admin UI (`make run-admin` or `apps/admin` e2e) expects GraphQL at
   `http://127.0.0.1:3000/graphql`. Vite proxies `/graphql` in dev and preview.
+- After changing REST (`utoipa`) or GraphQL types, run `make docs-api` and commit
+  the regenerated files. CI runs `make docs-api-check` and fails on drift.
+- OpenAPI UI while the API is running: `http://127.0.0.1:3000/docs/scalar`.
 
 ## Running with DeKit
 
@@ -54,7 +61,7 @@ GraphQL examples (query and create mutation) are in `docs/graphql.md`.
 | `db` (PostgreSQL) | `make db-run` | `make db-health` exits with 0 |
 | `redis` (Redis) | `make redis-run` | `make redis-health` exits with 0 |
 | `api` (Axum API) | `make run-api` | `GET http://localhost:3000/health` answers 2xx |
-| `worker` (import worker) | `make run-worker` | process starts (`true` ready check) |
+| `worker` (import worker) | `make run-worker` | log contains `Import worker started` |
 
 `api` and `worker` depend on `db` and `redis`, so DeKit waits for PostgreSQL and Redis
 before running them. Stopping the `db` or `redis` task runs the matching `make *-stop`
@@ -62,7 +69,5 @@ target, which stops that container. The `docker compose logs --follow` process t
 exits by itself.
 
 In the console, `q` asks how to quit: press `q` again to stop everything (like `make stop`)
-or `d` to detach and leave the tasks running. Run `make start` again to reattach. Other
-useful commands:
-
+or `d` to detach and leave the tasks running. Run `make start` again to reattach.
 

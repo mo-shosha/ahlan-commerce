@@ -35,3 +35,6 @@ uuid = { version = "1", features = ["v7"] }
 
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
+utoipa = { version = "6", features = ["chrono", "uuid", "axum_extras"] }
+utoipa-axum = "0.3"
+utoipa-scalar = { version = "0.4", features = ["axum"] }

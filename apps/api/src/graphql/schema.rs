@@ -93,7 +93,7 @@ impl ProductCreateInput {
 
 pub struct QueryRoot;
 
-#[Object]
+#[Object(name = "Query")]
 impl QueryRoot {
     async fn products(&self, ctx: &Context<'_>) -> Result<Vec<Product>> {
         let gql = ctx.data::<GraphqlContext>()?;
@@ -111,7 +111,7 @@ impl QueryRoot {
 
 pub struct MutationRoot;
 
-#[Object]
+#[Object(name = "Mutation")]
 impl MutationRoot {
     async fn product_create(
         &self,
@@ -154,6 +154,13 @@ pub fn build_schema(ctx: GraphqlContext) -> AppSchema {
     Schema::build(QueryRoot, MutationRoot, EmptySubscription)
         .data(ctx)
         .finish()
+}
+
+/// GraphQL SDL for the product schema (no runtime context required).
+pub fn graphql_sdl() -> String {
+    Schema::build(QueryRoot, MutationRoot, EmptySubscription)
+        .finish()
+        .sdl()
 }
 
 pub async fn graphql_handler(

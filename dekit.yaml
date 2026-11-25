@@ -23,6 +23,7 @@ tasks:
   worker:
     label: Import Worker
     cmd: ["make", "run-worker"]
-    deps: [db, redis]
-    ready: {cmd: ["true"], interval: 1s, timeout: 30s}
+    # Wait for api so two `cargo run`s don't race on the shared target/ dir (common on Windows).
+    deps: [db, redis, api]
+    ready: {log: "Import worker started", timeout: 60s}
     autostart: true
