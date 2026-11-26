@@ -44,8 +44,25 @@ mod tests {
 
     #[test]
     fn fixture_maps_to_native_new_product() {
-        let external = load_external_product_fixture();
+        let path = external_product_fixture_path();
+        let bytes = fs::read(&path).unwrap_or_else(|error| {
+            panic!("failed to read {}: {error}", path.display());
+        });
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+            panic!("failed to parse {}: {error}", path.display());
+        });
+        let object = json
+            .as_object()
+            .unwrap_or_else(|| panic!("{} must be a JSON object", path.display()));
+        for key in ["name", "slug", "price", "stock", "is_visible"] {
+            assert!(
+                object.contains_key(key),
+                "{} missing external key `{key}`",
+                path.display()
+            );
+        }
 
+        let external = load_external_product_fixture();
         let native = adapt_external_product(external);
 
         assert_eq!(native.title, "Coffee Mug");
@@ -54,16 +71,5 @@ mod tests {
         assert_eq!(native.price_cents, 2500);
         assert_eq!(native.inventory_quantity, 12);
         assert!(native.published);
-    }
-
-    #[test]
-    fn fixture_uses_external_field_names() {
-        let external = load_external_product_fixture();
-
-        assert_eq!(external.name, "Coffee Mug");
-        assert_eq!(external.slug, "coffee-mug");
-        assert_eq!(external.price, 2500);
-        assert_eq!(external.stock, 12);
-        assert!(external.is_visible);
     }
 }

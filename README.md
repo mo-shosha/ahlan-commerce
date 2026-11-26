@@ -96,7 +96,7 @@ Compatibility fixture (external shape → native create input via adapter; not a
 | `fixtures/products-import.json` | Native-shaped bulk import for the worker |
 | `fixtures/external-product.json` | One external product (`name`, `slug`, `price`, `stock`, `is_visible`) for adapter tests |
 
-Mapping: `name`→`title`, `slug`→`handle`, `price`→`price_cents`, `stock`→`inventory_quantity`, `is_visible`→`published`. See `packages/catalog/src/compatibility.rs`.
+Mapping: `name`→`title`, `slug`→`handle`, `price`→`price_cents`, `stock`→`inventory_quantity`, `is_visible`→`published`. The external payload has no `description`; native `description` is `None`. See `packages/catalog/src/compatibility.rs`.
 
 Configuration is read once at startup:
 

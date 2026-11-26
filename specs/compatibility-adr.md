@@ -59,7 +59,7 @@ Extend `CreateProductRequest` / GraphQL `ProductCreateInput` / `NewProduct` so t
 native endpoints accept `name`/`slug`/`price`/`stock`/`status` (or dual shapes).
 
 **Why rejected:** Pollutes the native contract. Clients and OpenAPI/GraphQL docs become
-ambiguous. Violates PRD AC-4. Makes every future native change carry external baggage.
+ambiguous. Violates PRD AC-3. Makes every future native change carry external baggage.
 
 ## Consequences
 
@@ -68,12 +68,14 @@ ambiguous. Violates PRD AC-4. Makes every future native change carry external ba
 - One create authority: native domain rules stay the source of truth.
 - External shape is isolated in the adapter; deleting or versioning it later is localized.
 - Reviewable artifacts: PRD (intent) → this ADR (decision) → `plan.md` / `tasks.md`.
-- Adapter unit tests can lock mapping without HTTP or DB; API tests cover the entry point.
+- Adapter unit tests can lock mapping without HTTP or DB; when an HTTP entry point is
+  added later, API tests should cover that entry point.
 
 ### Negative / costs
 
 - One more route (or entry point) and DTO to document and test.
-- Mapping edge cases (`price` string format, `status` enum) need explicit tests.
+- Deferred mapping follow-ups (blank `name`, invalid `slug`) stay with native create
+  rejection after mapping; not expanded in this chapter.
 - Integrators must learn two shapes: native for first-party clients, external for the
   compatibility path only.
 

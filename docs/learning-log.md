@@ -78,7 +78,8 @@ What changed in my mental model:
 
 - Compatibility is a boundary: external shape → adapter → native command → native
   behavior. The adapter must not redefine the native product model.
-- Native tests prove native behavior without external keys. Adapter tests load
-  `fixtures/external-product.json` and prove mapping only.
+- Native tests prove native behavior without external keys. The consolidated adapter
+  fixture test loads `fixtures/external-product.json`, checks external JSON keys, and
+  proves native field mapping.
 - A public API clone of another platform is the wrong shortcut; keep native contracts
   platform-owned.
