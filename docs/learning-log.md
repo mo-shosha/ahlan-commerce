@@ -62,3 +62,23 @@ What changed in my mental model:
 - utoipa annotations + `export_docs` make OpenAPI reproducible; GraphQL SDL is a separate
   artifact from the same binary.
 - `make docs-api-check` in CI is what keeps generated files honest — without it, docs drift.
+
+## Chapter 15 notes (Spec Kit workflow)
+
+What changed in my mental model:
+
+- Spec Kit turns vague “AI write the feature” into reviewable stages:
+  discussion → PRD → ADR → plan.md → tasks.md → implementation.
+- Mentor gates matter: PRD before ADR, ADR before code. Tasks must be independently
+  verifiable so an agent (or human) can execute without re-inventing scope.
+
+## Chapter 16 notes (compatibility adapter)
+
+What changed in my mental model:
+
+- Compatibility is a boundary: external shape → adapter → native command → native
+  behavior. The adapter must not redefine the native product model.
+- Native tests prove native behavior without external keys. Adapter tests load
+  `fixtures/external-product.json` and prove mapping only.
+- A public API clone of another platform is the wrong shortcut; keep native contracts
+  platform-owned.

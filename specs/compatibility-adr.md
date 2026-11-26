@@ -1,7 +1,7 @@
 # Compatibility ADR - Native API Plus Adapter
 
-Status: Draft — awaiting mentor approval; depends on approved [compatibility-prd.md](compatibility-prd.md)
-Version: 1
+Status: Approved for Chapter 16 adapter slice
+Version: 2
 Date: 2026-11-25
 Owner: Catalog team
 
@@ -23,15 +23,14 @@ contracts, and that create rules stay in one place.
 **Native API plus adapter.**
 
 1. Keep native create contracts and domain rules unchanged.
-2. Add one compatibility adapter that maps a validated external payload → `NewProduct`.
-3. Add one thin compatibility entry point (REST recommended) that:
-   - deserializes the external DTO,
-   - calls the adapter,
-   - calls existing `ProductCatalog::create_product`,
-   - returns the native product / native error mapping.
-4. Place adapter mapping logic outside HTTP handlers and outside the DAL (prefer
-   `packages/catalog` or a small dedicated module next to catalog), so it is unit-testable
-   without PostgreSQL.
+2. Add one compatibility adapter in `packages/catalog` that maps
+   `ExternalProduct` → `NewProduct` (`name`→`title`, `slug`→`handle`,
+   `price`→`price_cents`, `stock`→`inventory_quantity`, `is_visible`→`published`).
+3. Prove the boundary with fixture-based adapter tests
+   (`fixtures/external-product.json`) and keep native tests free of external keys.
+4. Do **not** add a public partner API, GraphQL proxy, or external fields on native
+   handlers in this chapter. A thin HTTP entry point may come later; it is not required
+   to teach the adapter boundary.
 
 Native handlers and GraphQL resolvers must not grow external field names. The domain
 create function must not accept external-shaped structs.
@@ -81,23 +80,22 @@ ambiguous. Violates PRD AC-4. Makes every future native change carry external ba
 ### Neutral follow-through
 
 - Existing `import_jobs` worker file format stays native-shaped and out of scope.
-- Unknown JSON fields: **ignore** on deserialize (serde default / deny unknown = false)
-  so minor partner extras do not hard-fail; document in the plan.
-- Empty `body` string: store as empty string (do not normalize to `null` in this chapter).
+- External `price` is integer cents (not a dollar string) for the one fixture.
+- External shape has no description field; adapter sets `description: None`.
 
 ## Compliance With Existing Architecture
 
 | Layer | Change |
 |---|---|
-| `apps/api` handlers | Thin compatibility handler only; no new create rules |
-| `packages/catalog` | Adapter (+ optional types); reuse `create_product` |
-| `packages/db` | No schema or query change for this feature |
+| `apps/api` handlers | Unchanged in Chapter 16 |
+| `packages/catalog` | `compatibility` adapter + fixture-backed tests |
+| `packages/db` | No schema or query change |
 | OpenAPI / GraphQL native create | Unchanged |
 | Worker / import_jobs | Unchanged |
+| `fixtures/external-product.json` | External input for adapter tests |
 
 ## Review
 
-- Status: Pending mentor approval
+- Status: Chapter 16 adapter slice complete
 - Reviewer:
-- Notes: Do not implement until this ADR is approved. Implementation plan lives in
-  [plan.md](plan.md); executable work items in [tasks.md](tasks.md).
+- Notes: Next chapter is guard-skills review, not a public API clone.

@@ -15,7 +15,7 @@ db/schema/         Desired schema (source of truth for Atlas)
 db/migrations/     Atlas-generated migrations
 db/queries/        Named SQL queries (source of truth for Cornucopia)
 db/docker-init/    One-time init scripts for the PostgreSQL container
-fixtures/          Sample import JSON files for the worker
+fixtures/          Sample JSON: native worker import + external compatibility input
 ```
 
 Request flow:
@@ -88,6 +88,15 @@ curl -X POST http://localhost:3000/api/import-jobs `
   -H "content-type: application/json" `
   -d '{"input_path":"fixtures/products-import.json"}'
 ```
+
+Compatibility fixture (external shape → native create input via adapter; not a public API clone):
+
+| File | Role |
+|---|---|
+| `fixtures/products-import.json` | Native-shaped bulk import for the worker |
+| `fixtures/external-product.json` | One external product (`name`, `slug`, `price`, `stock`, `is_visible`) for adapter tests |
+
+Mapping: `name`→`title`, `slug`→`handle`, `price`→`price_cents`, `stock`→`inventory_quantity`, `is_visible`→`published`. See `packages/catalog/src/compatibility.rs`.
 
 Configuration is read once at startup:
 

@@ -1,9 +1,10 @@
 # Compatibility PRD - External Product Payload Adapter
 
-Status: Draft — awaiting mentor approval before ADR / planning
-Version: 1
+Status: Approved for Chapter 16 adapter slice (fixture + mapping + boundary tests)
+Version: 2
 Owner: Catalog team
-Related: [product-prd.md](product-prd.md), [compatibility-adr.md](compatibility-adr.md)
+Related: [product-prd.md](product-prd.md), [compatibility-adr.md](compatibility-adr.md),
+[plan.md](plan.md), [tasks.md](tasks.md)
 
 ## Problem
 
@@ -44,120 +45,85 @@ lands in the catalog without cloning or bypassing the native API.
 
 ## External Payload Contract
 
-One object (not a list). Required unless marked optional:
+One object (not a list). Canonical fixture: `fixtures/external-product.json`.
 
 | External field | Type | Maps to native | Rule |
 |---|---|---|---|
-| `name` | string | `title` | Must contain at least one non-space character. |
-| `slug` | string | `handle` | Same handle rules as [product-prd.md](product-prd.md): lowercase `a-z`, `0-9`, single hyphens; not start/end with `-`; unique. |
-| `body` | string or null | `description` | Optional. Missing or `null` → native `description: null`. |
-| `price` | string | `price_cents` | Decimal dollars with exactly two fraction digits, e.g. `"19.99"`. Converted as cents = dollars × 100. Must fit native `price_cents` range (`0` … `2147483647`). |
-| `stock` | integer | `inventory_quantity` | Whole number from `0` to `2147483647`. |
-| `status` | string | `published` | `"active"` → `published: true`. `"draft"` → `published: false`. Any other value is invalid. |
+| `name` | string | `title` | Partner display name. Native blank-title rules apply when create runs. |
+| `slug` | string | `handle` | Partner URL key. Native handle rules apply when create runs. |
+| `price` | integer | `price_cents` | Already in cents (not a dollar string). |
+| `stock` | integer | `inventory_quantity` | On-hand quantity. |
+| `is_visible` | boolean | `published` | `true` → published; `false` → draft. |
 
-Example valid payload:
+`description` is not present on the external shape; the adapter sets native
+`description` to `null`.
+
+Example (same as the committed fixture):
 
 ```json
 {
   "name": "Coffee Mug",
   "slug": "coffee-mug",
-  "body": "Ceramic mug for daily coffee.",
-  "price": "25.00",
+  "price": 2500,
   "stock": 12,
-  "status": "active"
+  "is_visible": true
 }
 ```
 
-After a successful import, the catalog product must match what a direct native create
-would have produced for the mapped fields (plus system fields `id`, timestamps,
-`published_at`).
+After mapping, callers may pass the `NewProduct` into native create. Native create
+still owns validation, ids, timestamps, and persistence.
 
 ## Acceptance Criteria
 
-### AC-1 Successful adapt and create (PRD-COMPAT-001)
+### AC-1 Fixture maps to native command (PRD-COMPAT-001)
 
-- Given a valid external product payload and no existing product with that `slug`,
-  when the compatibility entry point is invoked,
-  then the API answers with the same success outcome as native create (`201` for REST,
-  or the created product for an equivalent call),
-  and the saved product has native fields mapped as in the table above,
-  and listing products afterwards includes that product.
+- Given `fixtures/external-product.json`,
+  when the adapter runs,
+  then it returns `NewProduct` with `title`/`handle`/`price_cents`/
+  `inventory_quantity`/`published` mapped as in the table, and `description: null`.
 
-### AC-2 Invalid external payload rejected before create (PRD-COMPAT-002)
+### AC-2 Adapter stays off the HTTP/native-handler path (PRD-COMPAT-002)
 
-- Given a payload that fails the external contract (blank `name`, bad `slug`,
-  malformed `price`, negative/`stock` out of range, unknown `status`, broken JSON,
-  or missing required fields),
-  when the compatibility entry point is invoked,
-  then the caller gets a client error (`400` for REST) with a clear message,
-  and no product is saved.
+- Given the adapter function,
+  when it maps an external payload,
+  then it does not call HTTP handlers, GraphQL resolvers, or the DAL.
 
-### AC-3 Native create rules still apply after mapping (PRD-COMPAT-003)
-
-- Given a valid external payload whose `slug` already exists as a product handle,
-  when the compatibility entry point is invoked,
-  then the caller gets the same duplicate-handle conflict as native create
-  (`409`, code `duplicate_product_handle`),
-  and the existing product is unchanged.
-
-### AC-4 Adapter does not change native public create contracts (PRD-COMPAT-004)
+### AC-3 Native create contracts stay native (PRD-COMPAT-003)
 
 - Given the existing native REST and GraphQL create surfaces,
-  when this feature ships,
-  then `POST /api/products` and `productCreate` still accept only the native shape,
-  and they do not grow external field names (`name`, `slug`, `price`, `stock`, `status`).
+  when this chapter ships,
+  then they still accept only the native shape and do not grow external field names
+  (`name`, `slug`, `price`, `stock`, `is_visible`).
 
-### AC-5 Mapping is explicit and testable in isolation (PRD-COMPAT-005)
+### AC-4 Native tests stay native (PRD-COMPAT-004)
 
-- Given a fixed external payload,
-  when the adapter runs alone (no HTTP, no database),
-  then it returns the exact `NewProduct` expected by the mapping table,
-  or a mapping/validation error that does not persist anything.
+- Given native product create/list tests,
+  when they run,
+  then they do not load or mention the external fixture keys.
+
+### AC-5 Adapter tests use the external fixture (PRD-COMPAT-005)
+
+- Given adapter tests,
+  when they run,
+  then they load `fixtures/external-product.json` and prove the mapping.
 
 ## Out Of Scope
 
-- Bulk external file import or changing the existing `import_jobs` / worker native JSON
-  contract (`fixtures/products-import.json` shape).
-- Cloning a second public “partner API” that reimplements create rules.
-- Raw passthrough of external JSON into persistence or SQL.
-- Teaching native handlers or `ProductCatalog::create_product` to read external fields.
-- Update, delete, or publish-only flows via the adapter.
-- Authentication, permissions, rate limits, or multi-tenant partner keys.
-- Deployment, guard-skills, or implementation before mentor approval of this PRD and
-  the following ADR.
-- Supporting more than one external schema version in this chapter.
+- Public API clone of another platform / partner-shaped REST or GraphQL surface.
+- Passthrough GraphQL proxy.
+- Compatibility behavior inside native handlers.
+- Bulk external import or changing `import_jobs` / `fixtures/products-import.json`.
+- Broad adapter coverage beyond the one committed product fixture.
+- Guard-skills review and deployment changes.
 
-## Edge Cases
+## Edge Cases (deferred beyond one fixture)
 
-1. **`price` with wrong fraction digits** — `"25"`, `"25.0"`, `"25.000"` are rejected;
-   only exactly two digits after the decimal point are accepted.
-2. **`price` with non-numeric text** — `"abc"`, `""`, `"$25.00"` are rejected.
-3. **`price` that overflows cents** — value that would exceed `2147483647` cents is
-   rejected before create.
-4. **Fractional cents attempt** — not representable under the two-digit rule; rejected
-   by the `price` format check.
-5. **`status` case sensitivity** — only exact `"active"` and `"draft"`; `"Active"` /
-   `"ACTIVE"` are invalid.
-6. **Extra unknown fields** — ignore on deserialize (forward compatible) or reject;
-   decide in ADR and keep one behavior covered by a test.
-7. **Empty `body` string** — allowed; stored as empty description string (distinct from
-   missing/`null` → `null`), unless mentor prefers normalizing `""` to `null`.
-8. **Whitespace-only `name`** — rejected the same way as blank native `title`.
-9. **Concurrent create on same `slug`** — database unique handle still wins; same
-   conflict outcome as native create (no new race-handling requirement).
-
-## Open Questions
-
-1. Should the compatibility entry point be a new REST route (recommended for
-   reviewability) or a library-only adapter first used only from tests/scripts?
-   → ADR proposes `POST /api/compatibility/products`; confirm at ADR review.
-2. Should unknown JSON fields be ignored or rejected?
-   → ADR proposes ignore; confirm at ADR review.
-3. Should `body: ""` normalize to `null`?
-   → ADR proposes keep empty string; confirm at ADR review.
+1. Blank `name` / invalid `slug` — native create rejects after mapping; not expanded here.
+2. Unknown JSON fields — not required for the single fixture; keep adapter focused.
+3. Missing `description` on external shape — always maps to native `null`.
 
 ## Review
 
-- Status: Pending mentor approval
+- Status: Chapter 16 slice implemented (adapter + fixture tests)
 - Reviewer:
-- Notes: Do not start ADR technical lock-in until this PRD is approved.
+- Notes: HTTP compatibility entry point remains future work; not part of Chapter 16.

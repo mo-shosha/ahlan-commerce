@@ -1,0 +1,7 @@
+{
+  "name": "Coffee Mug",
+  "slug": "coffee-mug",
+  "price": 2500,
+  "stock": 12,
+  "is_visible": true
+}
