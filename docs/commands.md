@@ -10,9 +10,11 @@ This document describes the common development commands available in the project
 | `make run-api` | Runs the API server. | `cargo run -p api` |
 | `make run-worker` | Runs the product import worker. | `cargo run -p worker` |
 | `make run-admin` | Runs the React admin UI (Vite). API must already be on port 3000. | `npm --prefix apps/admin run dev` |
-| `make test` | Runs all workspace tests. | `cargo test --workspace` |
+| `make test` | Runs all workspace unit **and** integration tests (needs Postgres via `DATABASE_URL`; Redis optional for cache coverage). | `cargo test --workspace` |
 | `make test-admin-e2e` | Playwright e2e for admin create/list (API on port 3000). | `npm --prefix apps/admin run test:e2e` |
 | `make lint` | Checks Rust formatting. | `cargo fmt --all -- --check` |
+| `make clippy` | Rust lint across the workspace. | `cargo clippy --workspace --all-targets` |
+| `make admin-build` | Admin typecheck + production Vite build. | `npm --prefix apps/admin ci` then `npm --prefix apps/admin run build` |
 | `make db-start` | Starts Compose services (PostgreSQL and Redis) and waits until they are healthy. | `docker compose up -d --wait` |
 | `make db-run` | Starts PostgreSQL in the background, then follows its logs in the foreground. DeKit runs this as the `db` task. | `docker compose up --detach db` then `docker compose logs --follow db` |
 | `make db-health` | Exits with 0 only when PostgreSQL accepts connections. | `docker compose exec -T db pg_isready --host=127.0.0.1 --username=postgres --dbname=ahlan_commerce` |
@@ -40,6 +42,22 @@ Deploy-shaped container builds (repo root context; see `docs/docker-contract.md`
 GraphQL examples (query and create mutation) are in `docs/graphql.md`.
 API doc index (Scalar UI, generated paths): `docs/api.md`.
 Setup / architecture / operations: `docs/setup.md`, `docs/architecture.md`, `docs/operations.md`.
+## CI checks (GitHub Actions)
+
+Workflow: `.github/workflows/ci.yml`. Required checks match the Chapter 19 CI contract:
+
+| Check | Command |
+|---|---|
+| Format | `cargo fmt --all -- --check` (`make lint`) |
+| Clippy | `cargo clippy --workspace --all-targets` (`make clippy`) |
+| Unit + integration tests | `cargo test --workspace` (`make test`; Postgres + Redis services in CI) |
+| Frontend build | `npm ci` + `npm run build` in `apps/admin` (`make admin-build`) |
+| Generated docs | `make docs-api-check` |
+| Atlas migrations | `atlas migrate apply --env local` (`make db-migrate`) against CI Postgres |
+| Cornucopia staleness | `make cornucopia-generate` then `git diff --exit-code -- packages/db/generated` |
+
+Atlas runs in CI with a Postgres service (not the manual-fallback path). Deploy schema
+execution on Coolify still uses Refinery (`make db-migrate-deploy` / migrate image).
 
 ## Notes
 

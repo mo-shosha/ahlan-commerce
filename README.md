@@ -108,7 +108,7 @@ Configuration is read once at startup:
 | `AHLAN_WORKER_POLL_INTERVAL_MS` | `2000` | How often the worker looks for queued jobs |
 
 Template: `.env.example`. Deploy build/start/health/migrate contract:
-`docs/deployment-prep.md`, `docs/docker-contract.md`.
+`docs/deployment-prep.md`, `docs/docker-contract.md`. CI: `.github/workflows/ci.yml`.
 
 The API connects at startup and fails fast if PostgreSQL is unreachable. One
 connection pool (max 5 connections, 3 s acquire timeout) is shared through `AppState`.

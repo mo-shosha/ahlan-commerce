@@ -1,5 +1,5 @@
 
-.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate db-migrate-deploy cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e docs-api docs-api-check
+.PHONY: help start stop run-api run-worker run-admin test lint clippy db-start db-run db-health db-stop db-migrate db-migrate-deploy cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e docs-api docs-api-check admin-build
 
 COMPOSE := docker compose
 DB_SERVICE := db
@@ -30,6 +30,8 @@ help:
 	@echo "  make test"
 	@echo "  make test-admin-e2e"
 	@echo "  make lint"
+	@echo "  make clippy"
+	@echo "  make admin-build"
 	@echo "  make db-start"
 	@echo "  make db-run"
 	@echo "  make db-health"
@@ -69,6 +71,13 @@ test-admin-e2e:
 
 lint:
 	cargo fmt --all -- --check
+
+clippy:
+	cargo clippy --workspace --all-targets
+
+admin-build:
+	npm --prefix apps/admin ci
+	npm --prefix apps/admin run build
 
 db-start:
 	$(COMPOSE) up -d --wait

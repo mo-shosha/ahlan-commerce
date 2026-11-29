@@ -7,8 +7,102 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  DATABASE_URL: postgres://postgres:postgres@localhost:5432/ahlan_commerce
+  CORNUCOPIA_SERVER_URL: postgres://postgres:postgres@localhost:5432
+  REDIS_URL: redis://127.0.0.1:6379
+  AHLAN_DB_PORT: "5432"
 
 jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Rust formatting check
+        run: cargo fmt --all -- --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Rust lint
+        run: cargo clippy --workspace --all-targets
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ahlan_commerce
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ahlan_commerce"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Unit and integration tests
+        run: cargo test --workspace
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build
+
   docs-api-check:
     name: Generated API docs
     runs-on: ubuntu-latest
@@ -24,16 +118,77 @@ jobs:
       - name: Fail when OpenAPI or GraphQL SDL is stale
         run: make docs-api-check
 
-  lint:
-    name: Format
+  atlas:
+    name: Atlas migrations
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ahlan_commerce
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ahlan_commerce"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Atlas
+        uses: ariga/setup-atlas@v0
+        with:
+          version: latest
+
+      - name: Apply Atlas migrations
+        # Exact command documented in docs/commands.md (`make db-migrate`).
+        run: atlas migrate apply --env local
+
+  cornucopia:
+    name: Cornucopia regeneration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ahlan_commerce
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ahlan_commerce"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
 
-      - name: Check formatting
-        run: make lint
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+
+      - name: Install Cornucopia
+        run: cargo install cornucopia
+
+      - name: Regenerate bindings
+        run: make cornucopia-generate
+
+      - name: Fail when generated code is stale
+        run: |
+          if ! git diff --exit-code -- packages/db/generated; then
+            echo "::error::packages/db/generated is stale. Run make cornucopia-generate and commit."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- packages/db/generated)" ]; then
+            echo "::error::Untracked or unexpected changes under packages/db/generated."
+            git status --porcelain -- packages/db/generated
+            exit 1
+          fi
