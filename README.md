@@ -104,7 +104,11 @@ Configuration is read once at startup:
 |---|---|---|
 | `AHLAN_API_ADDR` | `0.0.0.0:3000` | Address the API binds to |
 | `DATABASE_URL` | required | PostgreSQL connection URL |
+| `REDIS_URL` | required (Makefile supplies local default) | Storefront cache (API) |
 | `AHLAN_WORKER_POLL_INTERVAL_MS` | `2000` | How often the worker looks for queued jobs |
+
+Template: `.env.example`. Deploy build/start/health/migrate contract:
+`docs/deployment-prep.md`, `docs/docker-contract.md`.
 
 The API connects at startup and fails fast if PostgreSQL is unreachable. One
 connection pool (max 5 connections, 3 s acquire timeout) is shared through `AppState`.

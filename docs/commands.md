@@ -17,7 +17,8 @@ This document describes the common development commands available in the project
 | `make db-run` | Starts PostgreSQL in the background, then follows its logs in the foreground. DeKit runs this as the `db` task. | `docker compose up --detach db` then `docker compose logs --follow db` |
 | `make db-health` | Exits with 0 only when PostgreSQL accepts connections. | `docker compose exec -T db pg_isready --host=127.0.0.1 --username=postgres --dbname=ahlan_commerce` |
 | `make db-stop` | Stops the PostgreSQL container. The container and the `db-data` volume are kept. | `docker compose stop db` |
-| `make db-migrate` | Applies pending Atlas migrations to the local database. | `atlas migrate apply --env local` |
+| `make db-migrate` | Applies pending Atlas migrations to the local database (planning/local apply). | `atlas migrate apply --env local` |
+| `make db-migrate-deploy` | Deploy-shaped Refinery execution against `DATABASE_URL` (`db/refinery/`). | `cargo run -p migrate` |
 | `make cornucopia-generate` | Regenerates `packages/db/generated/` from `db/queries/`, checked against a temporary database built from `db/migrations/`. Safe to rerun. | `cornucopia fresh --url <server> --queries-path db/queries --destination packages/db/generated --sync false --async true db/migrations/*.sql` |
 | `make redis-start` | Starts Redis and waits until it answers `PING`. | `docker compose up -d --wait redis` |
 | `make redis-run` | Starts Redis in the background, then follows its logs. DeKit runs this as the `redis` task. | `docker compose up --detach redis` then `docker compose logs --follow redis` |
@@ -26,6 +27,15 @@ This document describes the common development commands available in the project
 | `make health` | Checks whether the API health endpoint responds successfully. | `curl --fail http://localhost:3000/health` |
 | `make docs-api` | Regenerates `docs/generated/openapi.json`, `docs/generated/schema.graphql`, and `apps/api/schema.graphql` from the current Rust API. | `cargo run -p api --bin export_docs` |
 | `make docs-api-check` | Fails if those generated artifacts are stale (used in CI). | `cargo run -p api --bin export_docs -- --check` |
+
+Deploy-shaped container builds (repo root context; see `docs/docker-contract.md`):
+
+| Image | Build |
+|---|---|
+| API | `docker build -f Dockerfile.api -t ahlan-api .` |
+| Worker | `docker build -f Dockerfile.worker -t ahlan-worker .` |
+| Migrate | `docker build -f Dockerfile.migrate -t ahlan-migrate .` |
+| Admin | `docker build -f Dockerfile.admin --build-arg VITE_GRAPHQL_URL=/graphql -t ahlan-admin .` |
 
 GraphQL examples (query and create mutation) are in `docs/graphql.md`.
 API doc index (Scalar UI, generated paths): `docs/api.md`.

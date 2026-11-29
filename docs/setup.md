@@ -59,11 +59,15 @@ Open REST docs at `http://127.0.0.1:3000/docs/scalar` once the API is up.
 | Env key | Default (via Makefile / code) | Meaning |
 |---|---|---|
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5433/ahlan_commerce` | App database |
-| `REDIS_URL` | `redis://127.0.0.1:6379` | Cache; API still starts if Redis later fails |
+| `REDIS_URL` | `redis://127.0.0.1:6379` (via Makefile when unset) | Required by API; unreachable Redis still allows boot without cache |
 | `AHLAN_API_ADDR` | `0.0.0.0:3000` | API bind address |
 | `AHLAN_DB_PORT` | `5433` | Host port mapped to Postgres |
 | `AHLAN_REDIS_PORT` | `6379` | Host port mapped to Redis |
 | `AHLAN_WORKER_POLL_INTERVAL_MS` | `2000` | Worker claim interval |
+
+Copy `.env.example` for a commented local template. Deploy-shaped build/start,
+health, migration, and process ownership: `docs/deployment-prep.md` and
+`docs/docker-contract.md`.
 
 The container uses host port `5433` because native Postgres often owns `5432`.
 

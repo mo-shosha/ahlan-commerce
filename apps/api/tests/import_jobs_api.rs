@@ -21,8 +21,10 @@ const NOW: &str = "2026-01-01T00:00:00Z";
 
 async fn test_app() -> (Router, TestDb) {
     let test_db = TestDb::create().await;
-    let config = Config::from_lookup(|key| {
-        (key == env_keys::DATABASE_URL).then(|| test_db.database_url().to_string())
+    let config = Config::from_lookup(|key| match key {
+        env_keys::DATABASE_URL => Some(test_db.database_url().to_string()),
+        env_keys::REDIS_URL => Some("redis://127.0.0.1:6379".to_string()),
+        _ => None,
     })
     .expect("test config is valid");
     let ids = Arc::new(FixedIds::new([JOB_ID]));

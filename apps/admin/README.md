@@ -24,6 +24,18 @@ npm run dev
 
 Open `http://localhost:5173/products`. Vite proxies `/graphql` to the API.
 
+## Production image
+
+From the repository root:
+
+```powershell
+docker build -f Dockerfile.admin --build-arg VITE_GRAPHQL_URL=https://api.example.com/graphql -t ahlan-admin .
+docker run --rm -p 8080:80 ahlan-admin
+```
+
+`VITE_GRAPHQL_URL` is baked at image build (public GraphQL URL). nginx serves
+`dist/` with SPA fallback (`apps/admin/nginx.conf`).
+
 ## E2E
 
 ```powershell

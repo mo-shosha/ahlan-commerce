@@ -13,12 +13,14 @@ Why Ahlan is shaped the way it is — not a dump of every file.
 ```text
 apps/api/          Axum REST + GraphQL + storefront HTML + OpenAPI UI
 apps/worker/       Claims queued import_jobs and creates products
+apps/migrate/      Explicit Refinery deploy migrate binary (not API/worker)
 apps/admin/        Thin React admin over GraphQL
 packages/catalog/  Product + import-job domain (ids, clock, rules)
 packages/db/       Only crate that runs SQL (wraps Cornucopia output)
 packages/cache/    Redis client + key helpers for storefront pages
 db/schema/         Desired tables (Atlas source of truth)
-db/migrations/     Atlas-generated migrations
+db/migrations/     Atlas-generated migrations (+ atlas.sum)
+db/refinery/       Refinery V*__*.sql for deploy execution
 db/queries/        Named SQL for Cornucopia
 ```
 
@@ -88,3 +90,5 @@ Do not replace generated contracts with hand-written OpenAPI. Summaries belong i
 | Tracing fields | `docs/observability-notes.md` |
 | Axum / Tokio runtime | `docs/runtime-notes.md` |
 | Admin client choice | `docs/client-choice.md` |
+| Deployment prep (build/start/env/health/migrate) | `docs/deployment-prep.md` |
+| Docker / runtime process ownership | `docs/docker-contract.md` |

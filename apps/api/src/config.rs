@@ -3,14 +3,12 @@ use std::net::SocketAddr;
 
 use crate::constants::{defaults, env_keys};
 
-
 #[derive(Clone, PartialEq, Eq)]
 pub struct Config {
     pub api_addr: SocketAddr,
     pub database_url: String,
     pub redis_url: String,
 }
-
 
 impl fmt::Debug for Config {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -63,9 +61,16 @@ impl Config {
 
         let redis_url = lookup(env_keys::REDIS_URL)
             .filter(|url| !url.trim().is_empty())
-            .unwrap_or_else(|| defaults::REDIS_URL.to_string());
+            .ok_or(ConfigError::Missing {
+                key: env_keys::REDIS_URL,
+                example: defaults::REDIS_URL_EXAMPLE,
+            })?;
 
-        Ok(Self {api_addr,database_url,redis_url,})
+        Ok(Self {
+            api_addr,
+            database_url,
+            redis_url,
+        })
     }
 }
 
@@ -74,14 +79,19 @@ mod tests {
     use super::*;
 
     const DATABASE_URL: &str = "postgres://user:secret@localhost:5432/ahlan_commerce";
+    const REDIS_URL: &str = "redis://127.0.0.1:6379";
 
-    fn only_database_url(key: &str) -> Option<String> {
-        (key == env_keys::DATABASE_URL).then(|| DATABASE_URL.to_string())
+    fn required_urls(key: &str) -> Option<String> {
+        match key {
+            env_keys::DATABASE_URL => Some(DATABASE_URL.to_string()),
+            env_keys::REDIS_URL => Some(REDIS_URL.to_string()),
+            _ => None,
+        }
     }
 
     #[test]
     fn uses_default_addr_when_unset() {
-        let config = Config::from_lookup(only_database_url).unwrap();
+        let config = Config::from_lookup(required_urls).unwrap();
 
         assert_eq!(config.api_addr, defaults::API_ADDR.parse().unwrap());
     }
@@ -90,7 +100,7 @@ mod tests {
     fn reads_addr_from_its_env_key() {
         let config = Config::from_lookup(|key| match key {
             env_keys::API_ADDR => Some("127.0.0.1:8080".to_string()),
-            _ => only_database_url(key),
+            _ => required_urls(key),
         })
         .unwrap();
 
@@ -99,7 +109,11 @@ mod tests {
 
     #[test]
     fn rejects_invalid_addr() {
-        let error = Config::from_lookup(|_| Some("not-an-addr".to_string())).unwrap_err();
+        let error = Config::from_lookup(|key| match key {
+            env_keys::API_ADDR => Some("not-an-addr".to_string()),
+            _ => required_urls(key),
+        })
+        .unwrap_err();
 
         assert_eq!(
             error,
@@ -113,14 +127,17 @@ mod tests {
 
     #[test]
     fn reads_database_url_from_its_env_key() {
-        let config = Config::from_lookup(only_database_url).unwrap();
+        let config = Config::from_lookup(required_urls).unwrap();
 
         assert_eq!(config.database_url, DATABASE_URL);
     }
 
     #[test]
     fn requires_database_url() {
-        let error = Config::from_lookup(|_| None).unwrap_err();
+        let error = Config::from_lookup(|key| {
+            (key == env_keys::REDIS_URL).then(|| REDIS_URL.to_string())
+        })
+        .unwrap_err();
 
         assert_eq!(
             error,
@@ -132,24 +149,33 @@ mod tests {
     }
 
     #[test]
-    fn debug_output_hides_database_url() {
-        let config = Config::from_lookup(only_database_url).unwrap();
+    fn requires_redis_url() {
+        let error = Config::from_lookup(|key| {
+            (key == env_keys::DATABASE_URL).then(|| DATABASE_URL.to_string())
+        })
+        .unwrap_err();
 
-        assert!(!format!("{config:?}").contains("secret"));
+        assert_eq!(
+            error,
+            ConfigError::Missing {
+                key: env_keys::REDIS_URL,
+                example: defaults::REDIS_URL_EXAMPLE,
+            }
+        );
     }
 
     #[test]
-    fn uses_default_redis_url_when_unset() {
-        let config = Config::from_lookup(only_database_url).unwrap();
+    fn debug_output_hides_database_url() {
+        let config = Config::from_lookup(required_urls).unwrap();
 
-        assert_eq!(config.redis_url, defaults::REDIS_URL);
+        assert!(!format!("{config:?}").contains("secret"));
     }
 
     #[test]
     fn reads_redis_url_from_its_env_key() {
         let config = Config::from_lookup(|key| match key {
             env_keys::REDIS_URL => Some("redis://cache:6379".to_string()),
-            _ => only_database_url(key),
+            _ => required_urls(key),
         })
         .unwrap();
 
@@ -160,7 +186,7 @@ mod tests {
     fn debug_output_hides_redis_url() {
         let config = Config::from_lookup(|key| match key {
             env_keys::REDIS_URL => Some("redis://:super-secret@cache:6379".to_string()),
-            _ => only_database_url(key),
+            _ => required_urls(key),
         })
         .unwrap();
 

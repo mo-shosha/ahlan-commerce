@@ -1,0 +1,32 @@
+# Worker image — separate start from API. Build from committed workspace source.
+# Context: repository root.
+#
+#   docker build -f Dockerfile.worker -t ahlan-worker .
+#   docker run --rm -e DATABASE_URL=... ahlan-worker
+
+FROM rust:1.98-bookworm AS builder
+WORKDIR /app
+
+COPY Cargo.toml Cargo.lock ./
+COPY apps/api ./apps/api
+COPY apps/migrate ./apps/migrate
+COPY apps/worker ./apps/worker
+COPY packages ./packages
+COPY db/refinery ./db/refinery
+
+RUN cargo build -p worker --release --bin worker \
+    && strip target/release/worker
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10001 ahlan
+
+COPY --from=builder /app/target/release/worker /usr/local/bin/worker
+
+USER ahlan
+
+# DATABASE_URL is required at process start (no baked secrets).
+# No HTTP health endpoint — use process supervision / log "Import worker started".
+CMD ["worker"]

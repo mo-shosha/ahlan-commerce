@@ -55,8 +55,10 @@ const CREATE_MUTATION: &str = r#"
 "#;
 
 async fn app_for(test_db: &TestDb, ids: &[&str]) -> Router {
-    let config = Config::from_lookup(|key| {
-        (key == env_keys::DATABASE_URL).then(|| test_db.database_url().to_string())
+    let config = Config::from_lookup(|key| match key {
+        env_keys::DATABASE_URL => Some(test_db.database_url().to_string()),
+        env_keys::REDIS_URL => Some("redis://127.0.0.1:6379".to_string()),
+        _ => None,
     })
     .expect("test config is valid");
     let ids = Arc::new(FixedIds::new(ids.iter().copied()));

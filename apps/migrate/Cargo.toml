@@ -1,0 +1,16 @@
+[package]
+name = "migrate"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "migrate"
+path = "src/main.rs"
+
+[dependencies]
+refinery = { version = "0.10.0", features = ["tokio-postgres"] }
+tokio = { workspace = true }
+tokio-postgres = { version = "0.7", features = ["runtime"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

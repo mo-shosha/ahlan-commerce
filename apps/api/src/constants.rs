@@ -22,7 +22,7 @@ pub mod defaults {
 
     pub const API_ADDR: &str = "0.0.0.0:3000";
     pub const DATABASE_URL_EXAMPLE: &str = "postgres://postgres:postgres@localhost:5433/ahlan_commerce";
-    pub const REDIS_URL: &str = "redis://127.0.0.1:6379";
+    pub const REDIS_URL_EXAMPLE: &str = "redis://127.0.0.1:6379";
     pub const DB_MAX_CONNECTIONS: usize = 5;
     pub const DB_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(3);
 }

@@ -1,5 +1,5 @@
 
-.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e docs-api docs-api-check
+.PHONY: help start stop run-api run-worker run-admin test lint db-start db-run db-health db-stop db-migrate db-migrate-deploy cornucopia-generate redis-start redis-run redis-health redis-stop health test-admin-e2e docs-api docs-api-check
 
 COMPOSE := docker compose
 DB_SERVICE := db
@@ -35,6 +35,7 @@ help:
 	@echo "  make db-health"
 	@echo "  make db-stop"
 	@echo "  make db-migrate"
+	@echo "  make db-migrate-deploy"
 	@echo "  make cornucopia-generate"
 	@echo "  make redis-start"
 	@echo "  make redis-run"
@@ -84,6 +85,10 @@ db-stop:
 
 db-migrate:
 	atlas migrate apply --env local
+
+# Deploy-shaped execution via Refinery. Requires DATABASE_URL (Makefile may export a local default).
+db-migrate-deploy:
+	cargo run -p migrate --bin migrate
 
 cornucopia-generate: export TMP := $(CORNUCOPIA_TMP)
 cornucopia-generate: export TEMP := $(CORNUCOPIA_TMP)
