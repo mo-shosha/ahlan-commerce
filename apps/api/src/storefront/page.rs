@@ -1,13 +1,13 @@
 use std::time::Duration;
 
-use cache::keys;
 use cache::Cache;
+use cache::keys;
 use catalog::ProductCatalog;
 use chrono::Utc;
 use db::Pool;
 use serde::{Deserialize, Serialize};
 
-use super::context::{build_product_page_context, ProductPageContext};
+use super::context::{ProductPageContext, build_product_page_context};
 use super::render::render_product_page;
 use crate::app_error::AppError;
 
@@ -55,10 +55,9 @@ impl CachedProductPage {
         Self {
             html: html.to_string(),
             product_id: context.product_id.clone(),
-            product_updated_at: context.product_updated_at.to_rfc3339_opts(
-                chrono::SecondsFormat::Secs,
-                true,
-            ),
+            product_updated_at: context
+                .product_updated_at
+                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             rendered_at: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         }
     }

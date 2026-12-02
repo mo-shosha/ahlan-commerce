@@ -207,6 +207,12 @@ docker build -f Dockerfile.migrate -t ahlan-migrate .
 docker build -f Dockerfile.admin --build-arg VITE_GRAPHQL_URL=https://api.example.com/graphql -t ahlan-admin .
 ```
 
+## Public URLs (handoff status)
+
+As of the Chapter 20 handoff packet, no stable public API/admin hostname is recorded
+here yet. After Coolify publishes hosts, add them in this section and update
+[e2e-evidence.md](e2e-evidence.md) / [final-handoff.md](final-handoff.md).
+
 ## Manual Coolify Steps
 
 1. Create/import the Compose resource using `docker-compose.coolify.yml`.

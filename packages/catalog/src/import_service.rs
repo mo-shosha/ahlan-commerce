@@ -29,12 +29,16 @@ impl ImportJobService {
     }
 
     pub async fn claim_next(&self, db: &Pool) -> Result<Option<ImportJob>, CatalogError> {
-        let claimed = import_jobs::claim_next_import_job(db, self.clock.now(), MAX_IMPORT_ATTEMPTS)
-            .await?;
+        let claimed =
+            import_jobs::claim_next_import_job(db, self.clock.now(), MAX_IMPORT_ATTEMPTS).await?;
         Ok(claimed.map(from_record))
     }
 
-    pub async fn mark_succeeded(&self, db: &Pool, job_id: ImportJobId) -> Result<ImportJob, CatalogError> {
+    pub async fn mark_succeeded(
+        &self,
+        db: &Pool,
+        job_id: ImportJobId,
+    ) -> Result<ImportJob, CatalogError> {
         let updated = import_jobs::complete_import_job(db, job_id.as_uuid(), self.clock.now())
             .await?
             .ok_or(CatalogError::ImportJobNotFound)?;

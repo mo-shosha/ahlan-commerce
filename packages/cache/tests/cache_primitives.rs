@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use cache::keys;
 use cache::Cache;
+use cache::keys;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,9 +54,7 @@ async fn set_get_delete_roundtrip() {
     let _ = cache.delete(&key).await;
 
     assert!(
-        cache
-            .set_json(&key, &page, Duration::from_secs(60))
-            .await,
+        cache.set_json(&key, &page, Duration::from_secs(60)).await,
         "set should succeed against live Redis"
     );
 

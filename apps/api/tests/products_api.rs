@@ -1,6 +1,11 @@
 use std::sync::Arc;
 
-use api::{config::Config, constants::{env_keys, routes}, router, state::AppState};
+use api::{
+    config::Config,
+    constants::{env_keys, routes},
+    router,
+    state::AppState,
+};
 use axum::{
     Router,
     body::Body,
@@ -109,7 +114,11 @@ async fn assert_validation_failed(request: Value) {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "validation_failed");
-    assert!(body["error"]["request_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(
+        body["error"]["request_id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
+    );
     test_db.drop().await;
 }
 
@@ -327,8 +336,15 @@ async fn duplicate_handle_keeps_only_the_first_product() {
     let (status, body) = send(&app, post_json(routes::PRODUCTS, second)).await;
 
     assert_eq!(status, StatusCode::CONFLICT);
-    assert_eq!(body["error"]["message"], "Another product already uses this handle.");
-    assert!(body["error"]["request_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert_eq!(
+        body["error"]["message"],
+        "Another product already uses this handle."
+    );
+    assert!(
+        body["error"]["request_id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
+    );
 
     let (_, list) = send(&app, get(routes::PRODUCTS)).await;
     assert_eq!(list, json!({ "products": [first["product"]] }));
@@ -387,7 +403,10 @@ async fn price_above_integer_column_returns_validation_error() {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "validation_failed");
-    assert_eq!(body["error"]["message"], "price_cents must be at most 2147483647.");
+    assert_eq!(
+        body["error"]["message"],
+        "price_cents must be at most 2147483647."
+    );
     test_db.drop().await;
 }
 
@@ -401,7 +420,10 @@ async fn inventory_above_integer_column_returns_validation_error() {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "validation_failed");
-    assert_eq!(body["error"]["message"], "inventory_quantity must be at most 2147483647.");
+    assert_eq!(
+        body["error"]["message"],
+        "inventory_quantity must be at most 2147483647."
+    );
     test_db.drop().await;
 }
 
@@ -444,7 +466,11 @@ async fn unknown_route_returns_not_found_error() {
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "not_found");
-    assert!(body["error"]["request_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(
+        body["error"]["request_id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
+    );
     test_db.drop().await;
 }
 

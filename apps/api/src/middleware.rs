@@ -1,14 +1,7 @@
-
-use axum::{
-    extract::Request,
-    http::header,
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, http::header, middleware::Next, response::Response};
 use uuid::Uuid;
 
-pub async fn request_id_middleware(mut request: Request,next: Next) -> Response {
-    
+pub async fn request_id_middleware(mut request: Request, next: Next) -> Response {
     let request_id = Uuid::now_v7().to_string();
 
     // Store the request id to make handlers can access it.
@@ -19,8 +12,7 @@ pub async fn request_id_middleware(mut request: Request,next: Next) -> Response 
     // make the same request id in the response header.
     response.headers_mut().insert(
         header::HeaderName::from_static("x-request-id"),
-        header::HeaderValue::from_str(&request_id)
-            .expect("UUID is a valid header value"),
+        header::HeaderValue::from_str(&request_id).expect("UUID is a valid header value"),
     );
 
     response

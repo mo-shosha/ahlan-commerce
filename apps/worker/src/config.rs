@@ -40,10 +40,7 @@ pub enum ConfigError {
     },
 
     #[error("{key} must be a positive number of milliseconds, got {value:?}")]
-    InvalidPollInterval {
-        key: &'static str,
-        value: String,
-    },
+    InvalidPollInterval { key: &'static str, value: String },
 }
 
 impl Config {
@@ -62,10 +59,12 @@ impl Config {
         let poll_interval = match lookup(env_keys::POLL_INTERVAL_MS) {
             None => defaults::POLL_INTERVAL,
             Some(raw) => {
-                let millis = raw.parse::<u64>().map_err(|_| ConfigError::InvalidPollInterval {
-                    key: env_keys::POLL_INTERVAL_MS,
-                    value: raw.clone(),
-                })?;
+                let millis = raw
+                    .parse::<u64>()
+                    .map_err(|_| ConfigError::InvalidPollInterval {
+                        key: env_keys::POLL_INTERVAL_MS,
+                        value: raw.clone(),
+                    })?;
                 if millis == 0 {
                     return Err(ConfigError::InvalidPollInterval {
                         key: env_keys::POLL_INTERVAL_MS,

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 use redis::AsyncCommands;
+use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -16,8 +16,8 @@ pub struct Cache {
 
 impl Cache {
     pub async fn connect(redis_url: &str) -> Result<Self, CacheError> {
-        let client =
-            redis::Client::open(redis_url).map_err(|error| CacheError::InvalidConfig(Box::new(error)))?;
+        let client = redis::Client::open(redis_url)
+            .map_err(|error| CacheError::InvalidConfig(Box::new(error)))?;
         let manager_config = ConnectionManagerConfig::new()
             .set_connection_timeout(CONNECT_TIMEOUT)
             .set_number_of_retries(0);
@@ -130,7 +130,6 @@ impl Cache {
             }
         }
     }
-
 
     pub async fn delete(&self, key: &str) -> bool {
         let Some(mut connection) = self.connection.clone() else {

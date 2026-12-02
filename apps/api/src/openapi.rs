@@ -48,10 +48,7 @@ pub(crate) fn documented_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(handlers::root))
         .routes(routes!(handlers::health))
-        .routes(routes!(
-            handlers::list_products,
-            handlers::create_product
-        ))
+        .routes(routes!(handlers::list_products, handlers::create_product))
         .routes(routes!(handlers::list_published_products))
         .routes(routes!(handlers::set_product_publication))
         .routes(routes!(handlers::storefront_product_page))

@@ -7,7 +7,7 @@ use catalog::{
 use db::Pool;
 use tokio::fs;
 
-use crate::import_file::{parse_import_file, ImportProduct};
+use crate::import_file::{ImportProduct, parse_import_file};
 
 pub struct Worker {
     db: Pool,

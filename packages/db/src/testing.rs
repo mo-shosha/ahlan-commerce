@@ -1,4 +1,3 @@
-
 use std::time::Duration;
 
 use db_generated::tokio_postgres::{self, Client, NoTls};
@@ -8,7 +7,10 @@ use crate::{Pool, PoolSettings, pool::connect_with};
 
 const DATABASE_URL_KEY: &str = "DATABASE_URL";
 const MIGRATIONS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../db/migrations");
-const TEST_POOL: PoolSettings = PoolSettings { max_size: 5, timeout: Duration::from_secs(30) };
+const TEST_POOL: PoolSettings = PoolSettings {
+    max_size: 5,
+    timeout: Duration::from_secs(30),
+};
 
 pub struct TestDb {
     database_url: String,
@@ -17,10 +19,12 @@ pub struct TestDb {
 
 impl TestDb {
     pub async fn create() -> Self {
-        let database_url = std::env::var(DATABASE_URL_KEY).unwrap_or_else(|_| {
-            panic!("set {DATABASE_URL_KEY} to run tests against PostgreSQL")
-        });
-        let test_db = Self { database_url, schema: format!("test_{}", Uuid::now_v7().simple()) };
+        let database_url = std::env::var(DATABASE_URL_KEY)
+            .unwrap_or_else(|_| panic!("set {DATABASE_URL_KEY} to run tests against PostgreSQL"));
+        let test_db = Self {
+            database_url,
+            schema: format!("test_{}", Uuid::now_v7().simple()),
+        };
 
         let admin = test_db.admin_client().await;
         admin
@@ -50,7 +54,9 @@ impl TestDb {
             self.database_url.parse().expect("valid database url");
         config.options(format!("-c search_path={}", self.schema));
 
-        connect_with(config, TEST_POOL).await.expect("connect to test schema")
+        connect_with(config, TEST_POOL)
+            .await
+            .expect("connect to test schema")
     }
 
     pub async fn drop(self) {
@@ -77,7 +83,10 @@ fn migration_files() -> Vec<(String, String)> {
         .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
         .collect();
     paths.sort();
-    assert!(!paths.is_empty(), "no migrations in db/migrations; run atlas migrate diff");
+    assert!(
+        !paths.is_empty(),
+        "no migrations in db/migrations; run atlas migrate diff"
+    );
 
     paths
         .into_iter()

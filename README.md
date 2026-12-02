@@ -38,6 +38,9 @@ UI at `/docs/scalar`). Deeper notes: `docs/dal.md`, `docs/query-contract.md`,
 `docs/graphql.md`, `docs/client-choice.md`, `docs/storefront-contract.md`,
 `docs/cache-contract.md`.
 
+**Chapter 20 mentor packet:** start at [`docs/final-handoff.md`](docs/final-handoff.md)
+(checklist + walkthrough linked from there).
+
 ## Database
 
 Products live in PostgreSQL 18, running in Docker (`docker-compose.yml`). The container

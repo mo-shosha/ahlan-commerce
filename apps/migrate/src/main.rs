@@ -9,8 +9,7 @@ mod embedded {
 }
 
 const DATABASE_URL_KEY: &str = "DATABASE_URL";
-const DATABASE_URL_EXAMPLE: &str =
-    "postgres://postgres:postgres@localhost:5433/ahlan_commerce";
+const DATABASE_URL_EXAMPLE: &str = "postgres://postgres:postgres@localhost:5433/ahlan_commerce";
 
 fn init_tracing() {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));

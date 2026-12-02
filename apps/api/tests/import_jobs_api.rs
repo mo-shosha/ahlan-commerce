@@ -1,6 +1,11 @@
 use std::sync::Arc;
 
-use api::{config::Config, constants::{env_keys, routes}, router, state::AppState};
+use api::{
+    config::Config,
+    constants::{env_keys, routes},
+    router,
+    state::AppState,
+};
 use axum::{
     Router,
     body::Body,
@@ -113,7 +118,11 @@ async fn enqueue_rejects_empty_input_path() {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "validation_failed");
-    assert!(body["error"]["request_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(
+        body["error"]["request_id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
+    );
     test_db.drop().await;
 }
 
@@ -123,7 +132,10 @@ async fn enqueue_rejects_invalid_json_body() {
 
     let (status, body) = send(
         &app,
-        post_json(routes::IMPORT_JOBS, json!({ "path": "fixtures/products-import.json" })),
+        post_json(
+            routes::IMPORT_JOBS,
+            json!({ "path": "fixtures/products-import.json" }),
+        ),
     )
     .await;
 

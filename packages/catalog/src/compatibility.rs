@@ -1,5 +1,5 @@
-use serde::Deserialize;
 use crate::NewProduct;
+use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ExternalProduct {
@@ -9,7 +9,6 @@ pub struct ExternalProduct {
     pub stock: u32,
     pub is_visible: bool,
 }
-
 
 pub fn adapt_external_product(external: ExternalProduct) -> NewProduct {
     NewProduct {

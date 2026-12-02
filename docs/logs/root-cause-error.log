@@ -1,0 +1,17 @@
+# Chapter 03A — private root-cause context for an internal_error.
+# Captured with the same run as docs/logs/failed-request.log:
+#   NO_COLOR=1 RUST_LOG=info AHLAN_API_ADDR=127.0.0.1:3999 cargo run -p api
+# Trigger: GET /api/debug/internal-failure
+#
+# Public HTTP body for this request (never includes cause):
+#   {"error":{"code":"internal_error","message":"An unexpected server error occurred.","request_id":"01a1be57-e42c-7071-a9b4-67a5125ddb2d"}}
+# Matching automated proof: apps/api/tests/products_api.rs::internal_failure_returns_safe_public_error
+
+2026-11-09T03:26:33.517011Z ERROR http_request{request_id=01a1be57-e42c-7071-a9b4-67a5125ddb2d method=GET route=/api/debug/internal-failure error_code="internal_error"}: api::app_error: Request failed request_id=01a1be57-e42c-7071-a9b4-67a5125ddb2d error_code="internal_error" status=500 cause=
+ ● Inventory sync failed: stored quantity is not a number
+ ├ apps\api\src\handlers.rs:76
+ │
+ ● invalid digit found in string
+ ╰ apps\api\src\handlers.rs:76
+
+2026-11-09T03:26:33.518442Z  INFO http_request{request_id=01a1be57-e42c-7071-a9b4-67a5125ddb2d method=GET route=/api/debug/internal-failure error_code="internal_error" status=500 latency_ms=1}: api: HTTP request completed status=500 latency_ms=1

@@ -1,6 +1,8 @@
 use std::time::Duration;
 
-use db_generated::deadpool_postgres::{self, Manager, ManagerConfig, RecyclingMethod, Runtime, Timeouts};
+use db_generated::deadpool_postgres::{
+    self, Manager, ManagerConfig, RecyclingMethod, Runtime, Timeouts,
+};
 use db_generated::tokio_postgres::{self, NoTls};
 
 use crate::DbError;
@@ -28,7 +30,9 @@ pub(crate) async fn connect_with(
     let manager = Manager::from_config(
         config,
         NoTls,
-        ManagerConfig { recycling_method: RecyclingMethod::Fast },
+        ManagerConfig {
+            recycling_method: RecyclingMethod::Fast,
+        },
     );
     let pool = Pool::builder(manager)
         .max_size(settings.max_size)

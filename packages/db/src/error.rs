@@ -28,7 +28,9 @@ impl From<deadpool_postgres::PoolError> for DbError {
 impl From<tokio_postgres::Error> for DbError {
     fn from(error: tokio_postgres::Error) -> Self {
         let lost_connection = error.is_closed()
-            || error.source().is_some_and(|source| source.is::<std::io::Error>());
+            || error
+                .source()
+                .is_some_and(|source| source.is::<std::io::Error>());
 
         if lost_connection {
             Self::Unavailable(Box::new(error))

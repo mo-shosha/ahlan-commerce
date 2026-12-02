@@ -30,7 +30,6 @@ impl From<ImportProduct> for NewProduct {
 }
 
 pub fn parse_import_file(bytes: &[u8]) -> Result<ImportFile, String> {
-    serde_json::from_slice(bytes).map_err(|_| {
-        "Import file is not valid JSON for the product import contract.".to_string()
-    })
+    serde_json::from_slice(bytes)
+        .map_err(|_| "Import file is not valid JSON for the product import contract.".to_string())
 }

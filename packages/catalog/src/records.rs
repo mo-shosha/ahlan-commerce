@@ -37,7 +37,10 @@ pub(crate) fn from_records(records: Vec<ProductRecord>) -> Result<Vec<Product>, 
 }
 
 fn to_db_int(field: &'static str, value: u32) -> Result<i32, CatalogError> {
-    i32::try_from(value).map_err(|_| CatalogError::ValueTooLarge { field, max: i32::MAX })
+    i32::try_from(value).map_err(|_| CatalogError::ValueTooLarge {
+        field,
+        max: i32::MAX,
+    })
 }
 
 fn from_db_int(field: &'static str, value: i32) -> Result<u32, CatalogError> {
@@ -74,11 +77,18 @@ mod tests {
 
     #[test]
     fn negative_stored_quantity_is_rejected() {
-        let error = from_record(ProductRecord { inventory_quantity: -1, ..record() }).unwrap_err();
+        let error = from_record(ProductRecord {
+            inventory_quantity: -1,
+            ..record()
+        })
+        .unwrap_err();
 
         assert!(matches!(
             error,
-            CatalogError::InvalidStoredValue { field: "inventory_quantity", value: -1 }
+            CatalogError::InvalidStoredValue {
+                field: "inventory_quantity",
+                value: -1
+            }
         ));
     }
 
@@ -89,6 +99,12 @@ mod tests {
 
         let error = to_record(&product).unwrap_err();
 
-        assert!(matches!(error, CatalogError::ValueTooLarge { field: "price_cents", .. }));
+        assert!(matches!(
+            error,
+            CatalogError::ValueTooLarge {
+                field: "price_cents",
+                ..
+            }
+        ));
     }
 }

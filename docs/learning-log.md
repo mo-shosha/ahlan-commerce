@@ -83,3 +83,15 @@ What changed in my mental model:
   proves native field mapping.
 - A public API clone of another platform is the wrong shortcut; keep native contracts
   platform-owned.
+
+## Chapter 20 notes (final handoff)
+
+What changed in my mental model:
+
+- Handoff is an evidence index, not a second architecture essay. Mentors need one file
+  (`docs/final-handoff.md`) that links PRD → ADR → plan → tasks → tests → docs →
+  guards → CI → deploy contracts.
+- Honesty about gaps (no public Coolify URL yet; CI Format red until rustfmt push) is
+  part of readiness, not a failure of the packet.
+- Explaining the system for mentors means narrating ownership and contracts, not
+  reading handlers line by line (`docs/mentor-walkthrough.md`).

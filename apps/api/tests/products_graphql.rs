@@ -1,6 +1,11 @@
 use std::sync::Arc;
 
-use api::{config::Config, constants::{env_keys, routes}, router, state::AppState};
+use api::{
+    config::Config,
+    constants::{env_keys, routes},
+    router,
+    state::AppState,
+};
 use axum::{
     Router,
     body::Body,

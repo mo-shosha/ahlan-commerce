@@ -1,6 +1,6 @@
 mod error;
-mod pool;
 pub mod import_jobs;
+mod pool;
 pub mod products;
 
 #[cfg(any(test, feature = "test-support"))]

@@ -1,4 +1,5 @@
-mod client;mod error;
+mod client;
+mod error;
 pub mod keys;
 
 pub use client::Cache;

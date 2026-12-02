@@ -1,5 +1,4 @@
-
-use axum::{extract::rejection::JsonRejection, http::StatusCode, response::IntoResponse, Json};
+use axum::{Json, extract::rejection::JsonRejection, http::StatusCode, response::IntoResponse};
 use catalog::CatalogError;
 use rootcause::Report;
 
@@ -24,7 +23,11 @@ pub struct AppError {
 
 impl AppError {
     pub fn new(kind: AppErrorKind, request_id: String) -> Self {
-        Self { kind, request_id, cause: None }
+        Self {
+            kind,
+            request_id,
+            cause: None,
+        }
     }
 
     pub fn internal(cause: Report, request_id: String) -> Self {
@@ -40,25 +43,17 @@ impl AppError {
             AppErrorKind::ValidationFailed(_) => StatusCode::BAD_REQUEST,
             AppErrorKind::DuplicateProductHandle => StatusCode::CONFLICT,
             AppErrorKind::NotFound => StatusCode::NOT_FOUND,
-            AppErrorKind::DependencyUnavailable => {
-                StatusCode::SERVICE_UNAVAILABLE
-            }
-            AppErrorKind::InternalError => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            AppErrorKind::DependencyUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            AppErrorKind::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 
     pub fn error_code(&self) -> &'static str {
         match &self.kind {
             AppErrorKind::ValidationFailed(_) => "validation_failed",
-            AppErrorKind::DuplicateProductHandle => {
-                "duplicate_product_handle"
-            }
+            AppErrorKind::DuplicateProductHandle => "duplicate_product_handle",
             AppErrorKind::NotFound => "not_found",
-            AppErrorKind::DependencyUnavailable => {
-                "dependency_unavailable"
-            }
+            AppErrorKind::DependencyUnavailable => "dependency_unavailable",
             AppErrorKind::InternalError => "internal_error",
         }
     }
@@ -69,20 +64,15 @@ impl AppError {
             AppErrorKind::DuplicateProductHandle => {
                 "Another product already uses this handle.".to_string()
             }
-            AppErrorKind::NotFound => {
-                "The requested resource does not exist.".to_string()
-            }
+            AppErrorKind::NotFound => "The requested resource does not exist.".to_string(),
             AppErrorKind::DependencyUnavailable => {
                 "A required service is temporarily unavailable.".to_string()
             }
-            AppErrorKind::InternalError => {
-                "An unexpected server error occurred.".to_string()
-            }
+            AppErrorKind::InternalError => "An unexpected server error occurred.".to_string(),
         }
     }
 
-
-    pub fn from_catalog(error: catalog::CatalogError,request_id: String) -> Self {
+    pub fn from_catalog(error: catalog::CatalogError, request_id: String) -> Self {
         let kind = match error {
             catalog::CatalogError::ValidationFailed => {
                 AppErrorKind::ValidationFailed(
@@ -123,7 +113,10 @@ impl AppError {
     }
 
     pub fn from_json_rejection(rejection: JsonRejection, request_id: String) -> Self {
-        Self::new(AppErrorKind::ValidationFailed(rejection.body_text()), request_id)
+        Self::new(
+            AppErrorKind::ValidationFailed(rejection.body_text()),
+            request_id,
+        )
     }
 
     fn from_storage(cause: db::DbError, request_id: String) -> Self {
@@ -138,7 +131,7 @@ impl AppError {
             cause: Some(Report::from(cause)),
         }
     }
-    /* 
+    /*
     fn log_message(&self) -> String {
         let root_cause = match &self.cause {
             Some(cause) => format!("{cause}"),
@@ -159,7 +152,7 @@ impl IntoResponse for AppError {
         let status = self.status_code();
         let error_code = self.error_code();
         tracing::Span::current().record("error_code", error_code);
-        
+
         match &self.cause {
             Some(cause) => {
                 tracing::error!(
@@ -191,7 +184,6 @@ impl IntoResponse for AppError {
         (status, Json(body)).into_response()
     }
 }
-
 
 impl From<CatalogError> for AppError {
     fn from(error: CatalogError) -> Self {

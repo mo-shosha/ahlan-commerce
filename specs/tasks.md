@@ -21,5 +21,6 @@
 ## Not yet (later chapters)
 
 - [ ] HTTP compatibility entry point
-- [ ] Guard-skills review
+- [x] Guard-skills review — recorded in `docs/guard-review.md` (Chapter 17)
 - [ ] Public API clone / GraphQL proxy (explicitly rejected)
+- [x] Chapter 20 handoff packet — `docs/final-handoff.md`

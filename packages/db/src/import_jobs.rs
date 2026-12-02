@@ -19,7 +19,10 @@ pub struct ImportJobRecord {
     pub updated_at: DateTime<Utc>,
 }
 
-pub async fn create_import_job(db: &Pool, job: &ImportJobRecord) -> Result<ImportJobRecord, DbError> {
+pub async fn create_import_job(
+    db: &Pool,
+    job: &ImportJobRecord,
+) -> Result<ImportJobRecord, DbError> {
     let client = db.get().await?;
 
     let row = create_import_job::create_import_job()

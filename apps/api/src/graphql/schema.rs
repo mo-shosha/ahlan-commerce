@@ -4,8 +4,8 @@ use async_graphql::{
     Context, EmptySubscription, ID, InputObject, Object, Result, Schema, SimpleObject,
 };
 use async_graphql_axum::{GraphQLRequest, GraphQLResponse};
-use axum::extract::State;
 use axum::Extension;
+use axum::extract::State;
 use cache::Cache;
 use catalog::{NewProduct, ProductCatalog};
 use db::Pool;
@@ -16,7 +16,6 @@ use crate::state::AppState;
 use crate::storefront::invalidate_product_page;
 
 pub type AppSchema = Schema<QueryRoot, MutationRoot, EmptySubscription>;
-
 
 #[derive(Clone)]
 pub struct GraphqlContext {
@@ -73,12 +72,10 @@ pub struct ProductCreateInput {
 
 impl ProductCreateInput {
     fn into_new_product(self, request_id: &str) -> Result<NewProduct> {
-        let price_cents = u32::try_from(self.price_cents).map_err(|_| {
-            error::validation("priceCents must be at least 0.", request_id)
-        })?;
-        let inventory_quantity = u32::try_from(self.inventory_quantity).map_err(|_| {
-            error::validation("inventoryQuantity must be at least 0.", request_id)
-        })?;
+        let price_cents = u32::try_from(self.price_cents)
+            .map_err(|_| error::validation("priceCents must be at least 0.", request_id))?;
+        let inventory_quantity = u32::try_from(self.inventory_quantity)
+            .map_err(|_| error::validation("inventoryQuantity must be at least 0.", request_id))?;
 
         Ok(NewProduct {
             title: self.title,

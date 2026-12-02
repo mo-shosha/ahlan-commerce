@@ -12,8 +12,8 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode, header},
 };
-use cache::keys;
 use cache::Cache;
+use cache::keys;
 use catalog::{
     ImportJobService, ProductCatalog,
     testing::{FixedClock, FixedIds},
@@ -114,7 +114,10 @@ async fn send_html(app: &Router, request: Request<Body>) -> (StatusCode, String)
         .await
         .expect("body failed")
         .to_bytes();
-    (status, String::from_utf8(bytes.to_vec()).expect("utf8 body"))
+    (
+        status,
+        String::from_utf8(bytes.to_vec()).expect("utf8 body"),
+    )
 }
 
 async fn send_json(app: &Router, request: Request<Body>) -> (StatusCode, Value) {
@@ -275,10 +278,7 @@ async fn create_invalidates_existing_storefront_cache_entry() {
     assert_eq!(status, StatusCode::CREATED);
 
     assert!(
-        cache
-            .get_json::<CachedPage>(&cache_key)
-            .await
-            .is_none(),
+        cache.get_json::<CachedPage>(&cache_key).await.is_none(),
         "product create must delete storefront:product-page:{{handle}}"
     );
 

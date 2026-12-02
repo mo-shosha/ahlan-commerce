@@ -10,7 +10,8 @@ pub mod state;
 pub mod storefront;
 
 use axum::{
-    Router, body::Body,
+    Router,
+    body::Body,
     extract::MatchedPath,
     http::{Request, Response},
     middleware::from_fn,
@@ -54,9 +55,7 @@ pub fn router(state: AppState) -> Router {
             )
         })
         .on_response(
-            |response: &Response<axum::body::Body>,
-             latency: std::time::Duration,
-             span: &Span| {
+            |response: &Response<axum::body::Body>, latency: std::time::Duration, span: &Span| {
                 let status = response.status().as_u16();
                 let latency_ms = latency.as_millis() as u64;
 

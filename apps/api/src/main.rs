@@ -7,18 +7,13 @@ use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 fn init_tracing() {
-    let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
 
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .init();
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 }
-
 
 #[tokio::main]
 async fn main() {
-
     init_tracing();
     let config = Config::from_env().unwrap_or_else(|err| panic!("invalid configuration: {err}"));
     let addr = config.api_addr;

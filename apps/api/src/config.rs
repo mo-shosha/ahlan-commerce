@@ -42,8 +42,7 @@ impl Config {
     }
 
     pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
-        let raw_addr =
-            lookup(env_keys::API_ADDR).unwrap_or_else(|| defaults::API_ADDR.to_string());
+        let raw_addr = lookup(env_keys::API_ADDR).unwrap_or_else(|| defaults::API_ADDR.to_string());
         let api_addr = raw_addr
             .parse()
             .map_err(|_| ConfigError::InvalidSocketAddr {
@@ -134,10 +133,9 @@ mod tests {
 
     #[test]
     fn requires_database_url() {
-        let error = Config::from_lookup(|key| {
-            (key == env_keys::REDIS_URL).then(|| REDIS_URL.to_string())
-        })
-        .unwrap_err();
+        let error =
+            Config::from_lookup(|key| (key == env_keys::REDIS_URL).then(|| REDIS_URL.to_string()))
+                .unwrap_err();
 
         assert_eq!(
             error,

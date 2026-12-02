@@ -18,7 +18,11 @@ impl FixedIds {
             .map(|raw| {
                 let uuid = Uuid::parse_str(raw)
                     .unwrap_or_else(|err| panic!("invalid fixed id {raw:?}: {err}"));
-                assert_eq!(uuid.get_version_num(), 7, "fixed id {raw:?} is not a UUIDv7");
+                assert_eq!(
+                    uuid.get_version_num(),
+                    7,
+                    "fixed id {raw:?} is not a UUIDv7"
+                );
                 uuid
             })
             .collect();

@@ -28,9 +28,8 @@ fn write_or_check(path: &Path, contents: &str, check: bool) -> Result<(), String
     }
 
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|err| {
-            format!("failed to create {}: {err}", parent.display())
-        })?;
+        fs::create_dir_all(parent)
+            .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
     }
     fs::write(path, contents)
         .map_err(|err| format!("failed to write {}: {err}", path.display()))?;

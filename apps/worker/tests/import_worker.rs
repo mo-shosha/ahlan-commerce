@@ -71,11 +71,7 @@ async fn worker_imports_products_and_marks_job_succeeded() {
     let path = write_import_file(&dir, TWO_PRODUCTS);
     let h = harness(&[JOB_ID, PRODUCT_A, PRODUCT_B]).await;
 
-    let job = h
-        .import_jobs
-        .enqueue(&h.pool, path)
-        .await
-        .expect("enqueue");
+    let job = h.import_jobs.enqueue(&h.pool, path).await.expect("enqueue");
 
     assert!(h.worker.tick().await.expect("tick"));
 
@@ -136,11 +132,7 @@ async fn duplicate_handle_marks_job_failed_with_handle() {
         .await
         .expect("seed product");
 
-    let job = h
-        .import_jobs
-        .enqueue(&h.pool, path)
-        .await
-        .expect("enqueue");
+    let job = h.import_jobs.enqueue(&h.pool, path).await.expect("enqueue");
 
     assert!(h.worker.tick().await.expect("tick"));
 

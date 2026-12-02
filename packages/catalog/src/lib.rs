@@ -1,12 +1,12 @@
 mod clock;
 mod compatibility;
+pub mod error;
 mod id;
 mod import_job;
 mod import_service;
 mod product;
 mod records;
 mod service;
-pub mod error;
 
 pub use error::CatalogError;
 
@@ -14,7 +14,7 @@ pub use error::CatalogError;
 pub mod testing;
 
 pub use clock::{Clock, SystemClock, Timestamp};
-pub use compatibility::{adapt_external_product, ExternalProduct};
+pub use compatibility::{ExternalProduct, adapt_external_product};
 pub use id::{IdGenerator, ImportJobId, ProductId, UuidV7Generator};
 pub use import_job::{
     ImportJob, MAX_IMPORT_ATTEMPTS, STATUS_FAILED, STATUS_QUEUED, STATUS_RUNNING, STATUS_SUCCEEDED,
@@ -22,4 +22,3 @@ pub use import_job::{
 pub use import_service::ImportJobService;
 pub use product::{NewProduct, Product};
 pub use service::ProductCatalog;
-

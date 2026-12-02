@@ -5,8 +5,7 @@ use db::products::{self, ProductPublication};
 
 use crate::product::published_at;
 use crate::records::{from_record, from_records, to_record};
-use crate::{Clock, IdGenerator, NewProduct, Product, ProductId, CatalogError};
-
+use crate::{CatalogError, Clock, IdGenerator, NewProduct, Product, ProductId};
 
 #[derive(Clone)]
 pub struct ProductCatalog {
@@ -19,14 +18,16 @@ impl ProductCatalog {
         Self { ids, clock }
     }
 
-
-    pub async fn create_product(&self, db: &Pool, input: NewProduct) -> Result<Product, CatalogError> {
+    pub async fn create_product(
+        &self,
+        db: &Pool,
+        input: NewProduct,
+    ) -> Result<Product, CatalogError> {
         let product = self.new_product(input)?;
 
         let created = products::create_product(db, &to_record(&product)?).await?;
         from_record(created)
     }
-
 
     pub async fn list_products(&self, db: &Pool) -> Result<Vec<Product>, CatalogError> {
         from_records(products::list_products(db).await?)
@@ -151,7 +152,10 @@ mod tests {
 
         assert_eq!(product.title, "Laptop");
         assert_eq!(product.handle, "laptop");
-        assert_eq!(product.description.as_deref(), Some("Light laptop for travel."));
+        assert_eq!(
+            product.description.as_deref(),
+            Some("Light laptop for travel.")
+        );
         assert_eq!(product.price_cents, 50_000);
         assert_eq!(product.inventory_quantity, 10);
         assert!(product.published);
@@ -186,7 +190,10 @@ mod tests {
 
     #[test]
     fn new_product_rejects_blank_title() {
-        let blank = NewProduct { title: "   ".to_string(), ..laptop() };
+        let blank = NewProduct {
+            title: "   ".to_string(),
+            ..laptop()
+        };
 
         let error = catalog().new_product(blank).unwrap_err();
 
@@ -195,7 +202,10 @@ mod tests {
 
     #[test]
     fn new_product_rejects_empty_title() {
-        let empty = NewProduct { title: String::new(), ..laptop() };
+        let empty = NewProduct {
+            title: String::new(),
+            ..laptop()
+        };
 
         let error = catalog().new_product(empty).unwrap_err();
 
@@ -206,7 +216,10 @@ mod tests {
     fn published_product_gets_published_at_from_clock() {
         let product = catalog().new_product(laptop()).expect("laptop is valid");
 
-        assert_eq!(product.published_at, Some(FixedClock::from_rfc3339(NOW).now()));
+        assert_eq!(
+            product.published_at,
+            Some(FixedClock::from_rfc3339(NOW).now())
+        );
     }
 
     #[test]
@@ -219,20 +232,41 @@ mod tests {
     #[test]
     fn new_product_accepts_url_safe_handles() {
         for handle in ["coffee-mug", "mug2", "a-1-b"] {
-            let input = NewProduct { handle: handle.to_string(), ..laptop() };
+            let input = NewProduct {
+                handle: handle.to_string(),
+                ..laptop()
+            };
 
-            assert!(catalog().new_product(input).is_ok(), "{handle:?} should be accepted");
+            assert!(
+                catalog().new_product(input).is_ok(),
+                "{handle:?} should be accepted"
+            );
         }
     }
 
     #[test]
     fn new_product_rejects_handles_that_are_not_lowercase_url_safe() {
-        for handle in ["", "Coffee-Mug", "coffee mug", "coffee_mug", "-mug", "mug-", "coffee--mug", "café"] {
-            let input = NewProduct { handle: handle.to_string(), ..laptop() };
+        for handle in [
+            "",
+            "Coffee-Mug",
+            "coffee mug",
+            "coffee_mug",
+            "-mug",
+            "mug-",
+            "coffee--mug",
+            "café",
+        ] {
+            let input = NewProduct {
+                handle: handle.to_string(),
+                ..laptop()
+            };
 
             let error = catalog().new_product(input).unwrap_err();
 
-            assert!(matches!(error, CatalogError::InvalidHandle), "{handle:?} should be rejected");
+            assert!(
+                matches!(error, CatalogError::InvalidHandle),
+                "{handle:?} should be rejected"
+            );
         }
     }
 }

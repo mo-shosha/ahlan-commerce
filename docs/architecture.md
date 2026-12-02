@@ -92,3 +92,7 @@ Do not replace generated contracts with hand-written OpenAPI. Summaries belong i
 | Admin client choice | `docs/client-choice.md` |
 | Deployment prep (build/start/env/health/migrate) | `docs/deployment-prep.md` |
 | Docker / runtime process ownership | `docs/docker-contract.md` |
+| Hosted Coolify layout / rollback | `docs/deployment.md` |
+| ID / time ownership | `docs/id-time-contract.md` |
+| CI gate before deploy | `docs/ci-contract.md` |
+| Final mentor handoff | `docs/final-handoff.md` |
